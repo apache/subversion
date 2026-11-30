@@ -96,7 +96,7 @@ Subversion supports two different build systems:
 - [CMake, for both Unix and Windows][cmake-build]
 
 The [autoconf/make][autoconf-build] section describes the classic build system
-that have been in use since 2001.
+that has been in use since 2001.
 
 The [CMake-based build system][cmake-build] was introduced in 2024 and was
 included in Subversion 1.15.  Starting with Subversion 1.16, it replaces the
@@ -145,7 +145,7 @@ This script generates the `./configure` script.
 > similar.)  This may be required on Debian GNU/Linux, where `autoconf` is
 > actually a Perl script that attempts to guess which version is required --
 > because of the interaction between Subversion's and APR's configuration
-> systems, the Perl script may get it wrong.  So for example, you might need to
+> systems, the Perl script may get it wrong.  So, for example, you might need to
 > do:
 >
 >
@@ -181,7 +181,7 @@ It probably means that the dynamic loader/linker can't find all of the
 #### Building In a Separate Build Directory
 
 It is possible to configure and build Subversion on Unix in a directory other
-than the working copy.  For example
+than the working copy.  For example,
 
     $ svn co https://svn.apache.org/repos/asf/subversion/trunk svn
     $ cd svn
@@ -196,7 +196,7 @@ than the working copy.  For example
 puts the Subversion working copy in the directory svn and builds it in a
 separate, parallel directory `obj`.
 
-Why would you want to do this? Well there are a number of reasons...
+Why would you want to do this? Well, there are a number of reasons...
 
 - You may prefer to avoid "polluting" the working copy with files generated
   during the build.
@@ -211,7 +211,7 @@ Why would you want to do this? Well there are a number of reasons...
 
 - You may want to build multiple configurations from the same working copy.
 
-The last reason above is possibly the most useful.  For instance you can have
+The last reason above is possibly the most useful.  For instance, you can have
 separate debug and optimized builds each using the same working copy.  Or you may
 want a client-only build and a client-server build.  Using multiple build
 directories you can rebuild any or all configurations after an edit without the
@@ -384,7 +384,7 @@ For Java bindings, see the file
 
 ## Dependencies in detail
 
-Subversion depends on a number of third party tools and libraries.
+Subversion depends on a number of third-party tools and libraries.
 Some of them are only required to run a Subversion server; others
 are necessary just for a Subversion client.  This section explains
 what other tools and libraries will be required so that Subversion
@@ -454,7 +454,7 @@ Notes on Windows platforms:
 - If you check out APR and APR-util sources from their Subversion repository, be
   sure to use a native Windows SVN client (as opposed to Cygwin's version) so
   that the `.dsp` files get carriage-returns at the ends of their lines.
-  Otherwise Visual Studio will complain that it doesn't recognize the `.dsp`
+  Otherwise, Visual Studio will complain that it doesn't recognize the `.dsp`
   files.
 
 ### Expat
@@ -466,7 +466,7 @@ Subversion uses the Expat library for XML parsing.
 *(REQUIRED)*
 
 Subversion uses SQLite to manage some internal databases.  You can meet this
-dependency several ways:
+dependency in several ways:
 
 - Use an SQLite amalgamation file.
 - Specify an SQLite installation to use.
@@ -717,7 +717,7 @@ If it is installed in a non-standard location, then use:
 
 The files `include/magic.h` and `lib/libmagic.so.1.0` (or similar)
 are expected beneath this prefix directory.  If they cannot be
-found Subversion will be compiled without support for libmagic.
+found, Subversion will be compiled without support for libmagic.
 
 If libmagic is installed but support for it should not be compiled
 in, then use:
@@ -757,7 +757,7 @@ This is required only if you plan to use the autoconf-based build system
 and build from a working copy (see
 [Building from a Working Copy][working-copy]).
 
-Generally only developers would be doing this.
+Generally only developers would do this.
 
 ### libtool
 *(Unix only)*
@@ -766,7 +766,7 @@ This is required only if you plan to use the autoconf-based build system
 and build from a working copy (see
 [Building from a Working Copy][working-copy]).
 
-Generally only developers would be doing this.
+Generally only developers would do this.
 
 ### CMake
 
