@@ -2380,39 +2380,116 @@ subcommand_hotcopy(apr_getopt_t *os, void *baton, apr_pool_t *pool)
                             feedback_stream, check_cancel, NULL, pool);
 }
 
-svn_error_t *
-subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
+typedef struct info_print_baton_t {
+  const char *path;
+  const char *uuid;
+  svn_revnum_t head_rev;
+  int repos_format;
+  apr_array_header_t *repos_capabilities;
+  const char *compat_version;
+  const char *fs_type;
+  int fs_format;
+  int shard_size;
+  long shards_packed;
+  long shards_full;
+  svn_boolean_t log_addressing;
+  apr_array_header_t *config_files;
+} info_print_baton_t;
+
+static svn_error_t *
+print_info(info_print_baton_t *info, apr_pool_t *pool)
+{
+  int i;
+
+  SVN_ERR(svn_cmdline_printf(pool, _("Path: %s\n"),
+                             svn_dirent_local_style(info->path, pool)));
+  SVN_ERR(svn_cmdline_printf(pool, _("UUID: %s\n"), info->uuid));
+  SVN_ERR(svn_cmdline_printf(pool, _("Revisions: %ld\n"), info->head_rev));
+  SVN_ERR(svn_cmdline_printf(pool, _("Repository Format: %d\n"),
+                             info->repos_format));
+  SVN_ERR(svn_cmdline_printf(pool, _("Compatible With Version: %s\n"),
+                             info->compat_version));
+
+  for (i = 0; i < info->repos_capabilities->nelts; i++)
+    {
+      const char *capability = APR_ARRAY_IDX(info->repos_capabilities, i,
+                                             const char *);
+      SVN_ERR(svn_cmdline_printf(pool, _("Repository Capability: %s\n"),
+                                 capability));
+    }
+
+  SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Type: %s\n"),
+                             info->fs_type));
+  SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Format: %d\n"),
+                             info->fs_format));
+
+  if (!strcmp(info->fs_type, SVN_FS_TYPE_FSFS))
+    {
+      if (info->shard_size)
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: yes\n")));
+      else
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: no\n")));
+
+      if (info->shard_size)
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shard Size: %d\n"),
+                                   info->shard_size));
+
+      /* Print packing statistics, if enabled on the FS. */
+      if (info->shard_size)
+        {
+          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shards Packed: %ld/%ld\n"),
+                                     info->shards_packed, info->shards_full));
+        }
+
+      if (info->log_addressing)
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: yes\n")));
+      else
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: no\n")));
+    }
+  else if (!strcmp(info->fs_type, SVN_FS_TYPE_FSX))
+    {
+      SVN_ERR(svn_cmdline_printf(pool, _("FSX Shard Size: %d\n"),
+                                 info->shard_size));
+      SVN_ERR(svn_cmdline_printf(pool, _("FSX Shards Packed: %ld/%ld\n"),
+                                 info->shards_packed, info->shards_full));
+    }
+
+  for (i = 0; i < info->config_files->nelts; i++)
+    SVN_ERR(svn_cmdline_printf(pool, _("Configuration File: %s\n"),
+                               svn_dirent_local_style(
+                                 APR_ARRAY_IDX(info->config_files, i,
+                                               const char *),
+                                 pool)));
+
+  return SVN_NO_ERROR;
+}
+
+svn_error_t *subcommand_info(apr_getopt_t *os, void *baton,
+                             apr_pool_t *pool)
 {
   struct svnadmin_opt_state *opt_state = baton;
   svn_repos_t *repos;
   svn_fs_t *fs;
-  int fs_format;
-  const char *uuid;
-  svn_revnum_t head_rev;
+  info_print_baton_t pb = { 0 };
 
   /* Expect no more arguments. */
   SVN_ERR(parse_args(NULL, os, 0, 0, pool));
 
   SVN_ERR(open_repos(&repos, opt_state->repository_path, opt_state, pool));
   fs = svn_repos_fs(repos);
-  SVN_ERR(svn_cmdline_printf(pool, _("Path: %s\n"),
-                             svn_dirent_local_style(svn_repos_path(repos, pool),
-                                                    pool)));
 
-  SVN_ERR(svn_fs_get_uuid(fs, &uuid, pool));
-  SVN_ERR(svn_cmdline_printf(pool, _("UUID: %s\n"), uuid));
+  pb.path = svn_repos_path(repos, pool);
 
-  SVN_ERR(svn_fs_youngest_rev(&head_rev, fs, pool));
-  SVN_ERR(svn_cmdline_printf(pool, _("Revisions: %ld\n"), head_rev));
+  SVN_ERR(svn_fs_get_uuid(fs, &pb.uuid, pool));
+  SVN_ERR(svn_fs_youngest_rev(&pb.head_rev, fs, pool));
+
   {
-    int repos_format, minor;
+    int minor;
     svn_version_t *repos_version, *fs_version;
-    SVN_ERR(svn_repos_info_format(&repos_format, &repos_version,
+    SVN_ERR(svn_repos_info_format(&pb.repos_format, &repos_version,
                                   repos, pool, pool));
-    SVN_ERR(svn_cmdline_printf(pool, _("Repository Format: %d\n"),
-                               repos_format));
 
-    SVN_ERR(svn_fs_info_format(&fs_format, &fs_version,
+    SVN_ERR(svn_fs_info_format(&pb.fs_format, &fs_version,
                                fs, pool, pool));
     /* fs_format will be printed later. */
 
@@ -2423,8 +2500,8 @@ subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
 
     minor = (repos_version->minor > fs_version->minor)
             ? repos_version->minor : fs_version->minor;
-    SVN_ERR(svn_cmdline_printf(pool, _("Compatible With Version: %d.%d.0\n"),
-                               SVN_VER_MAJOR, minor));
+
+    pb.compat_version = apr_psprintf(pool, "%d.%d.0", SVN_VER_MAJOR, minor);
   }
 
   {
@@ -2437,13 +2514,14 @@ subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
                                   svn_sort_compare_items_lexically,
                                   pool);
 
+    pb.repos_capabilities = apr_array_make(pool, capabilities->nelts,
+                                           sizeof(const char *));
+
     for (i = 0; i < capabilities->nelts; i++)
       {
         svn_sort__item_t *item = &APR_ARRAY_IDX(capabilities, i,
                                                 svn_sort__item_t);
-        const char *capability = item->key;
-        SVN_ERR(svn_cmdline_printf(pool, _("Repository Capability: %s\n"),
-                                   capability));
+        APR_ARRAY_PUSH(pb.repos_capabilities, const char *) = item->key;
       }
   }
 
@@ -2451,64 +2529,30 @@ subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
     const svn_fs_info_placeholder_t *info;
 
     SVN_ERR(svn_fs_info(&info, fs, pool, pool));
-    SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Type: %s\n"),
-                               info->fs_type));
-    SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Format: %d\n"),
-                               fs_format));
+    pb.fs_type = info->fs_type;
+
     if (!strcmp(info->fs_type, SVN_FS_TYPE_FSFS))
       {
         const svn_fs_fsfs_info_t *fsfs_info = (const void *)info;
 
-        if (fsfs_info->shard_size)
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: yes\n")));
-        else
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: no\n")));
-
-        if (fsfs_info->shard_size)
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shard Size: %d\n"),
-                                     fsfs_info->shard_size));
-
-        /* Print packing statistics, if enabled on the FS. */
-        if (fsfs_info->shard_size)
-          {
-            const int shard_size = fsfs_info->shard_size;
-            const long shards_packed = fsfs_info->min_unpacked_rev / shard_size;
-            const long shards_full = (head_rev + 1) / shard_size;
-            SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shards Packed: %ld/%ld\n"),
-                                       shards_packed, shards_full));
-          }
-
-        if (fsfs_info->log_addressing)
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: yes\n")));
-        else
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: no\n")));
+        pb.shards_packed = fsfs_info->min_unpacked_rev / fsfs_info->shard_size;
+        pb.shards_full = (pb.head_rev + 1) / fsfs_info->shard_size;
+        pb.shard_size = fsfs_info->shard_size;
+        pb.log_addressing = fsfs_info->log_addressing;
       }
     else if (!strcmp(info->fs_type, SVN_FS_TYPE_FSX))
       {
         const svn_fs_fsx_info_t *fsx_info = (const void *)info;
 
-        const int shard_size = fsx_info->shard_size;
-        const long shards_packed = fsx_info->min_unpacked_rev / shard_size;
-        long shards_full = (head_rev + 1) / shard_size;
-
-        SVN_ERR(svn_cmdline_printf(pool, _("FSX Shard Size: %d\n"),
-                                   shard_size));
-        SVN_ERR(svn_cmdline_printf(pool, _("FSX Shards Packed: %ld/%ld\n"),
-                                   shards_packed, shards_full));
+        pb.shards_packed = fsx_info->min_unpacked_rev / fsx_info->shard_size;
+        pb.shards_full = (pb.head_rev + 1) / fsx_info->shard_size;
+        pb.shard_size = fsx_info->shard_size;
       }
   }
 
-  {
-    apr_array_header_t *files;
-    int i;
+  SVN_ERR(svn_fs_info_config_files(&pb.config_files, fs, pool, pool));
 
-    SVN_ERR(svn_fs_info_config_files(&files, fs, pool, pool));
-    for (i = 0; i < files->nelts; i++)
-      SVN_ERR(svn_cmdline_printf(pool, _("Configuration File: %s\n"),
-                                 svn_dirent_local_style(
-                                   APR_ARRAY_IDX(files, i, const char *),
-                                   pool)));
-  }
+  SVN_ERR(print_info(&pb, pool));
 
   /* 'svn info' prints an extra newline here, to support multiple targets.
      We'll do the same. */
