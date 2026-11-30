@@ -159,7 +159,8 @@ enum svnadmin__cmdline_options_t
     svnadmin__normalize_props,
     svnadmin__exclude,
     svnadmin__include,
-    svnadmin__glob
+    svnadmin__glob,
+    svnadmin__show_item
   };
 
 /* Option codes and descriptions.
@@ -297,6 +298,9 @@ static const apr_getopt_option_t options_table[] =
         "                             Glob special characters are '*' '?' '[]' and '\\'.\n"
         "                             Character '/' is not treated specially, so\n"
         "                             pattern /*/foo matches paths /a/foo and /a/b/foo.") },
+
+    {"show-item", svnadmin__show_item, 1,
+     N_("print only the item identified by ARG")},
 
     {NULL}
   };
@@ -437,7 +441,29 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     "\n"), N_(
     "Print information about the repository at REPOS_PATH.\n"
    )},
-   {0} },
+   {svnadmin__show_item},
+   {{svnadmin__show_item, N_("print only the item identified by ARG:\n"
+                      "                             "
+                      "   'uuid'       repository UUID\n"
+                      "                             "
+                      "   'revisions'  the amount of revisions\n"
+                      "                             "
+                      "   'repos-format'\n"
+                      "                             "
+                      "                repository format\n"
+                      "                             "
+                      "   'repos-compatible-version'\n"
+                      "                             "
+                      "                compatible with version\n"
+                      "                             "
+                      "   'fs-type'    filesystem type\n"
+                      "                             "
+                      "   'fs-format'  filesystem format\n"
+                      "                             "
+                      "   'config-file'\n"
+                      "                             "
+                      "                configuration files\n")}},
+  },
 
   {"list-dblogs", subcommand_list_dblogs, {0}, {N_(
     "usage: svnadmin list-dblogs REPOS_PATH\n"
@@ -677,6 +703,7 @@ struct svnadmin_opt_state
   apr_array_header_t *exclude;                      /* --exclude */
   apr_array_header_t *include;                      /* --include */
   svn_boolean_t glob;                               /* --pattern */
+  const char *show_item;                            /* --show-item */
 
   const char *config_dir;    /* Overriding Configuration Directory */
 };
@@ -2464,6 +2491,54 @@ print_info(info_print_baton_t *info, apr_pool_t *pool)
   return SVN_NO_ERROR;
 }
 
+static svn_error_t *
+print_info_item(info_print_baton_t *info, const char *show_item,
+                apr_pool_t *pool)
+{
+  /* ### It doesn't really make sense to include 'path' here. It's not in
+   * ### 'svn info --show-item' either.
+   *
+   * ### 'Repository Capability' seems way to complecated and I don't see a
+   * ### scenario in which a user would want --show-item it.
+   *
+   * ### Do we want to display FSFS-specific information from here?
+   * */
+
+  if (strcmp(show_item, "uuid") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%s", info->uuid));
+  else if (strcmp(show_item, "revisions") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%ld", info->head_rev));
+  else if (strcmp(show_item, "repos-format") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%d", info->repos_format));
+  else if (strcmp(show_item, "repos-compatible-version") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%s", info->compat_version));
+  else if (strcmp(show_item, "fs-type") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%s", info->fs_type));
+  else if (strcmp(show_item, "fs-format") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%d", info->fs_format));
+  else if (strcmp(show_item, "config-file") == 0)
+    {
+      int i;
+      for (i = 0; i < info->config_files->nelts; i++)
+        {
+          if (i != 0)
+            SVN_ERR(svn_cmdline_printf(pool, "\n"));
+          SVN_ERR(svn_cmdline_printf(pool, "%s",
+                                     svn_dirent_local_style(
+                                       APR_ARRAY_IDX(info->config_files, i,
+                                                     const char *),
+                                       pool)));
+        }
+    }
+  else
+    return svn_error_createf(
+        SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+        _("'%s' is not a valid value for --show-item"),
+        show_item);
+
+  return SVN_NO_ERROR;
+}
+
 svn_error_t *subcommand_info(apr_getopt_t *os, void *baton,
                              apr_pool_t *pool)
 {
@@ -2552,7 +2627,10 @@ svn_error_t *subcommand_info(apr_getopt_t *os, void *baton,
 
   SVN_ERR(svn_fs_info_config_files(&pb.config_files, fs, pool, pool));
 
-  SVN_ERR(print_info(&pb, pool));
+  if (opt_state->show_item)
+    SVN_ERR(print_info_item(&pb, opt_state->show_item, pool));
+  else
+    SVN_ERR(print_info(&pb, pool));
 
   /* 'svn info' prints an extra newline here, to support multiple targets.
      We'll do the same. */
@@ -3337,6 +3415,9 @@ sub_main(int *exit_code,
         break;
       case svnadmin__glob:
         opt_state.glob = TRUE;
+        break;
+      case svnadmin__show_item:
+        opt_state.show_item = apr_pstrdup(pool, utf8_opt_arg);
         break;
       default:
         {
