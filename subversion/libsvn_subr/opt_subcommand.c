@@ -361,6 +361,7 @@ print_generic_help_body3(const char *header,
       SVN_ERR(print_command_info3(cmd_table + i, opt_table,
                                   NULL, FALSE, FALSE,
                                   pool, stream));
+      SVN_ERR(svn_cmdline_fputs("\n", stream, pool));
     }
 
   if (have_experimental && !with_experimental)
