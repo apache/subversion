@@ -25,6 +25,7 @@
 #include <apr_general.h>
 #include <apr_file_io.h>
 
+#include "svn_cmdline.h"
 #include "svn_pools.h"
 #include "svn_diff.h"
 #include "svn_io.h"
@@ -64,12 +65,10 @@ do_diff3(svn_stream_t *ostream,
   return NULL;
 }
 
-int main(int argc, const char *argv[])
+static svn_error_t *
+sub_main(int *exit_code, int argc, const char *argv[], apr_pool_t *pool)
 {
-  apr_pool_t *pool;
   svn_stream_t *ostream;
-  int rc;
-  svn_error_t *svn_err = SVN_NO_ERROR;
   apr_getopt_t *opts;
   svn_boolean_t help = FALSE;
 
@@ -106,13 +105,9 @@ int main(int argc, const char *argv[])
   const char *conflict_modified = NULL;
   const char *conflict_latest = NULL;
 
-  apr_initialize();
-
-  pool = svn_pool_create(NULL);
-
   apr_getopt_init(&opts, pool, argc, argv);
   opts->interleave = 1;
-  while (!svn_err)
+  while (1)
     {
       int opt;
       const char *arg;
@@ -122,15 +117,14 @@ int main(int argc, const char *argv[])
         break;
       if (status != APR_SUCCESS)
         {
-          svn_err = svn_error_wrap_apr(status, "getopt failure");
-          break;
+          return svn_error_wrap_apr(status, "getopt failure");
         }
       switch (opt)
         {
         case conflict_style_opt:
           {
             int val;
-            svn_err = svn_token__from_word_err(&val, style_map, arg);
+            SVN_ERR(svn_token__from_word_err(&val, style_map, arg));
             conflict_style = val;
             break;
           }
@@ -142,8 +136,8 @@ int main(int argc, const char *argv[])
           else if (!conflict_latest)
             conflict_latest = apr_pstrcat(pool, ">>>>>>> ", arg, SVN_VA_NULL);
           else
-            svn_err = svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
-                                       "too many labels");
+            return svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+                                    "too many labels");
           break;
         case 'E':
         case 'm':
@@ -159,30 +153,16 @@ int main(int argc, const char *argv[])
         }
     }
 
-  if (!svn_err)
-    svn_err = svn_stream_for_stdout(&ostream, pool);
-  if (svn_err)
-    {
-      svn_handle_error2(svn_err, stdout, FALSE, "diff3: ");
-      svn_error_clear(svn_err);
-      rc = 2;
-    }
-  else if (argc - opts->ind == 3 && !help)
+  SVN_ERR(svn_stream_for_stdout(&ostream, pool));
+  if (argc - opts->ind == 3 && !help)
     {
       svn_boolean_t has_changes;
 
-      svn_err = do_diff3(ostream, argv[argc-2], argv[argc-3], argv[argc-1],
-                         conflict_original, conflict_modified, conflict_latest,
-                         conflict_style, &has_changes, pool);
-      if (svn_err == NULL)
-        {
-          rc = has_changes ? 1 : 0;
-        }
-      else
-        {
-          svn_handle_error2(svn_err, stdout, FALSE, "diff3: ");
-          rc = 2;
-        }
+      SVN_ERR(do_diff3(ostream, argv[argc-2], argv[argc-3], argv[argc-1],
+                       conflict_original, conflict_modified, conflict_latest,
+                       conflict_style, &has_changes, pool));
+
+      *exit_code = has_changes ? 1 : 0;
     }
   else
     {
@@ -219,10 +199,35 @@ int main(int argc, const char *argv[])
                            svn_diff_conflict_display_latest),
         svn_token__to_word(style_map,
                            svn_diff_conflict_display_only_conflicts)));
-      rc = 2;
+      *exit_code = 2;
     }
+
+  return SVN_NO_ERROR;
+}
+
+int main(int argc, const char *argv[])
+{
+  apr_pool_t *pool;
+  int exit_code = EXIT_SUCCESS;
+  svn_error_t *err;
+
+  apr_initialize();
+
+  pool = svn_pool_create(NULL);
+
+  err = sub_main(&exit_code, argc, argv, pool);
+
+  if (err)
+    {
+      svn_cmdline_handle_exit_error(err, pool, "diff3: ");
+      exit_code = 2;
+    }
+  else
+  {
+      svn_pool_destroy(pool);
+  }
 
   apr_terminate();
 
-  return rc;
+  return exit_code;
 }
