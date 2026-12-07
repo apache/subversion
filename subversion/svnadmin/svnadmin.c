@@ -309,9 +309,10 @@ static const apr_getopt_option_t options_table[] =
 /* Array of available subcommands.
  * The entire list must be terminated with an entry of nulls.
  */
-static const svn_opt_subcommand_desc3_t cmd_table[] =
+static const svn_opt_subcommand_desc4_t cmd_table[] =
 {
-  {"build-repcache", subcommand_build_repcache, {0}, {N_(
+  {"build-repcache", "Rebuild the representation cache.",
+    subcommand_build_repcache, {0}, {N_(
     "usage: svnadmin build-repcache REPOS_PATH [-r LOWER[:UPPER]]\n"
     "\n"), N_(
     "Add missing entries to the representation cache for the repository\n"
@@ -321,7 +322,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 'q', 'M'} },
 
-  {"crashtest", subcommand_crashtest, {0}, {N_(
+  {"crashtest", "Simulate a process that crashes.",
+    subcommand_crashtest, {0}, {N_(
     "usage: svnadmin crashtest REPOS_PATH\n"
     "\n"), N_(
     "Open the repository at REPOS_PATH, then abort, thus simulating\n"
@@ -329,18 +331,18 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"create", subcommand_create, {0}, {N_(
+  {"create", "Create a new, empty repository.",
+    subcommand_create, {0}, {N_(
     "usage: svnadmin create REPOS_PATH\n"
-    "\n"), N_(
-    "Create a new, empty repository at REPOS_PATH.\n"
-   )},
+    )},
    {svnadmin__bdb_txn_nosync, svnadmin__bdb_log_keep,
     svnadmin__config_dir, svnadmin__fs_type, svnadmin__compatible_version,
     svnadmin__pre_1_4_compatible, svnadmin__pre_1_5_compatible,
     svnadmin__pre_1_6_compatible
     } },
 
-  {"delrevprop", subcommand_delrevprop, {0}, {N_(
+  {"delrevprop", "Delete a revision property.",
+    subcommand_delrevprop, {0}, {N_(
     "usage: 1. svnadmin delrevprop REPOS_PATH -r REVISION NAME\n"
     "                   2. svnadmin delrevprop REPOS_PATH -t TXN NAME\n"
     "\n"), N_(
@@ -359,7 +361,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__use_post_revprop_change_hook},
    { {'r', "specify revision number ARG"} } },
 
-  {"deltify", subcommand_deltify, {0}, {N_(
+  {"deltify", "Deltify changed paths in a revision range.",
+    subcommand_deltify, {0}, {N_(
     "usage: svnadmin deltify [-r LOWER[:UPPER]] REPOS_PATH\n"
     "\n"), N_(
     "Run over the requested revision range, performing predecessor delti-\n"
@@ -370,7 +373,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 'q', 'M'} },
 
-  {"dump", subcommand_dump, {0}, {N_(
+  {"dump", "Dump the contents of the filesystem to stdout.",
+    subcommand_dump, {0}, {N_(
     "usage: svnadmin dump REPOS_PATH [-r LOWER[:UPPER] [--incremental]]\n"
     "\n"), N_(
     "Dump the contents of filesystem to stdout in a 'dumpfile'\n"
@@ -391,7 +395,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    svnadmin__exclude, svnadmin__include, svnadmin__glob },
   {{'F', N_("write to file ARG instead of stdout")}} },
 
-  {"dump-revprops", subcommand_dump_revprops, {0}, {N_(
+  {"dump-revprops", "Dump the revision properties of filesystem to stdout.",
+    subcommand_dump_revprops, {0}, {N_(
     "usage: svnadmin dump-revprops REPOS_PATH [-r LOWER[:UPPER]]\n"
     "\n"), N_(
     "Dump the revision properties of filesystem to stdout in a 'dumpfile'\n"
@@ -403,7 +408,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
   {'r', 'q', 'F'},
   {{'F', N_("write to file ARG instead of stdout")}} },
 
-  {"freeze", subcommand_freeze, {0}, {N_(
+  {"freeze", "Prevent commits to the repository while running an arbitary program.",
+    subcommand_freeze, {0}, {N_(
     "usage: 1. svnadmin freeze REPOS_PATH -- PROGRAM [ARG...]\n"
     "               2. svnadmin freeze -F FILE -- PROGRAM [ARG...]\n"
     "\n"), N_(
@@ -420,26 +426,24 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    {'F'},
    {{'F', N_("read repository paths from file ARG")}} },
 
-  {"help", subcommand_help, {"?", "h"}, {N_(
+  {"help", "Describe the usage of this program or its subcommands.",
+    subcommand_help, {"?", "h"}, {N_(
     "usage: svnadmin help [SUBCOMMAND...]\n"
-    "\n"), N_(
-    "Describe the usage of this program or its subcommands.\n"
    )},
    {0} },
 
-  {"hotcopy", subcommand_hotcopy, {0}, {N_(
+  {"hotcopy", "Make a hot copy of a repository.",
+    subcommand_hotcopy, {0}, {N_(
     "usage: svnadmin hotcopy REPOS_PATH NEW_REPOS_PATH\n"
     "\n"), N_(
-    "Make a hot copy of a repository.\n"
     "If --incremental is passed, data which already exists at the destination\n"
     "is not copied again.  Incremental mode is implemented for FSFS repositories.\n"
    )},
    {svnadmin__clean_logs, svnadmin__incremental, 'q'} },
 
-  {"info", subcommand_info, {0}, {N_(
+  {"info", "Print information about the repository.",
+    subcommand_info, {0}, {N_(
     "usage: svnadmin info REPOS_PATH\n"
-    "\n"), N_(
-    "Print information about the repository at REPOS_PATH.\n"
    )},
    {svnadmin__show_item},
    {{svnadmin__show_item, N_("print only the item identified by ARG:\n"
@@ -465,24 +469,23 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
                       "                configuration files\n")}},
   },
 
-  {"list-dblogs", subcommand_list_dblogs, {0}, {N_(
+  {"list-dblogs", "List all Berkeley DB log files.",
+    subcommand_list_dblogs, {0}, {N_(
     "usage: svnadmin list-dblogs REPOS_PATH\n"
-    "\n"), N_(
-    "List all Berkeley DB log files.\n"
     "\n"), N_(
     "WARNING: Modifying or deleting logfiles which are still in use\n"
     "will cause your repository to be corrupted.\n"
    )},
    {0} },
 
-  {"list-unused-dblogs", subcommand_list_unused_dblogs, {0}, {N_(
+  {"list-unused-dblogs", "List unused Berkeley DB log files.",
+    subcommand_list_unused_dblogs, {0}, {N_(
     "usage: svnadmin list-unused-dblogs REPOS_PATH\n"
-    "\n"), N_(
-    "List unused Berkeley DB log files.\n"
    )},
    {0} },
 
-  {"load", subcommand_load, {0}, {N_(
+  {"load", "Read a repository dump stream from stdin.",
+    subcommand_load, {0}, {N_(
     "usage: svnadmin load REPOS_PATH\n"
     "\n"), N_(
     "Read a 'dumpfile'-formatted stream from stdin, committing\n"
@@ -500,7 +503,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__no_flush_to_disk, 'F'},
    {{'F', N_("read from file ARG instead of stdin")}} },
 
-  {"load-revprops", subcommand_load_revprops, {0}, {N_(
+  {"load-revprops", "Read the revision properties of filesystem from stdin.",
+    subcommand_load_revprops, {0}, {N_(
     "usage: svnadmin load-revprops REPOS_PATH\n"
     "\n"), N_(
     "Read a 'dumpfile'-formatted stream from stdin, setting the revision\n"
@@ -513,7 +517,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__bypass_prop_validation, svnadmin__no_flush_to_disk, 'F'},
    {{'F', N_("read from file ARG instead of stdin")}} },
 
-  {"lock", subcommand_lock, {0}, {N_(
+  {"lock", "Lock path in the repository directly.",
+    subcommand_lock, {0}, {N_(
     "usage: svnadmin lock REPOS_PATH PATH USERNAME COMMENT-FILE [TOKEN]\n"
     "\n"), N_(
     "Lock PATH by USERNAME setting comments from COMMENT-FILE.\n"
@@ -522,7 +527,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
   {svnadmin__bypass_hooks, 'q'} },
 
-  {"lslocks", subcommand_lslocks, {0}, {N_(
+  {"lslocks", "Print descriptions of all locks.",
+    subcommand_lslocks, {0}, {N_(
     "usage: svnadmin lslocks REPOS_PATH [PATH-IN-REPOS]\n"
     "\n"), N_(
     "Print descriptions of all locks on or under PATH-IN-REPOS (which,\n"
@@ -530,7 +536,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"lstxns", subcommand_lstxns, {0}, {N_(
+  {"lstxns", "Print the names of all uncommitted transactions.",
+    subcommand_lstxns, {0}, {N_(
     "usage: svnadmin lstxns REPOS_PATH\n"
     "\n"), N_(
     "Print the names of uncommitted transactions. With -rN skip the output\n"
@@ -541,7 +548,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    {'r'},
    { {'r', "transaction base revision ARG"} } },
 
-  {"pack", subcommand_pack, {0}, {N_(
+  {"pack", "Possibly compact the repository into a more efficient storage model.",
+    subcommand_pack, {0}, {N_(
     "usage: svnadmin pack REPOS_PATH\n"
     "\n"), N_(
     "Possibly compact the repository into a more efficient storage model.\n"
@@ -549,17 +557,18 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'q', 'M'} },
 
-  {"recover", subcommand_recover, {0}, {N_(
+  {"recover", "Run the recovery procedure on a repository.",
+    subcommand_recover, {0}, {N_(
     "usage: svnadmin recover REPOS_PATH\n"
     "\n"), N_(
-    "Run the recovery procedure on a repository.  Do this if you've\n"
-    "been getting errors indicating that recovery ought to be run.\n"
-    "Berkeley DB recovery requires exclusive access and will\n"
+    "Do this if you've been getting errors indicating that recovery ought\n"
+    "to be run. Berkeley DB recovery requires exclusive access and will\n"
     "exit if the repository is in use by another process.\n"
    )},
    {svnadmin__wait} },
 
-  {"rev-size", subcommand_rev_size, {0}, {N_(
+  {"rev-size", "Measure the size of a specific revision on disk.",
+    subcommand_rev_size, {0}, {N_(
     "usage: svnadmin rev-size REPOS_PATH -r REVISION\n"
     "\n"), N_(
     "Print the total size in bytes of the representation on disk of\n"
@@ -571,21 +580,22 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    { {'r', "specify revision number ARG"},
      {'q', "print only the size and a newline"} }, },
 
-  {"rmlocks", subcommand_rmlocks, {0}, {N_(
+  {"rmlocks", "Remove repository lock.",
+    subcommand_rmlocks, {0}, {N_(
     "usage: svnadmin rmlocks REPOS_PATH LOCKED_PATH...\n"
     "\n"), N_(
     "Unconditionally remove lock from each LOCKED_PATH.\n"
-   )},
+    )},
    {'q'} },
 
-  {"rmtxns", subcommand_rmtxns, {0}, {N_(
+  {"rmtxns", "Delete the named transaction(s).",
+    subcommand_rmtxns, {0}, {N_(
     "usage: svnadmin rmtxns REPOS_PATH TXN_NAME...\n"
-    "\n"), N_(
-    "Delete the named transaction(s).\n"
    )},
    {'q'} },
 
-  {"setlog", subcommand_setlog, {0}, {N_(
+  {"setlog", "Set the log message on a revision.",
+    subcommand_setlog, {0}, {N_(
     "usage: svnadmin setlog REPOS_PATH -r REVISION FILE\n"
     "\n"), N_(
     "Set the log-message on revision REVISION to the contents of FILE.  Use\n"
@@ -601,7 +611,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    {'r', svnadmin__bypass_hooks},
    { {'r', "specify revision number ARG"} }, },
 
-  {"setrevprop", subcommand_setrevprop, {0}, {N_(
+  {"setrevprop", "Set a property on a revision.",
+    subcommand_setrevprop, {0}, {N_(
     "usage: 1. svnadmin setrevprop REPOS_PATH -r REVISION NAME FILE\n"
     "                   2. svnadmin setrevprop REPOS_PATH -t TXN NAME FILE\n"
     "\n"), N_(
@@ -620,7 +631,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__use_post_revprop_change_hook},
    { {'r', "specify revision number ARG"} }, },
 
-  {"setuuid", subcommand_setuuid, {0}, {N_(
+  {"setuuid", "Reset the repository UUID.",
+    subcommand_setuuid, {0}, {N_(
     "usage: svnadmin setuuid REPOS_PATH [NEW_UUID]\n"
     "\n"), N_(
     "Reset the repository UUID for the repository located at REPOS_PATH.  If\n"
@@ -629,7 +641,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"unlock", subcommand_unlock, {0}, {N_(
+  {"unlock", "Unlock path in the repository directly.",
+    subcommand_unlock, {0}, {N_(
     "usage: svnadmin unlock REPOS_PATH LOCKED_PATH USERNAME TOKEN\n"
     "\n"), N_(
     "Unlock LOCKED_PATH (as USERNAME) after verifying that the token\n"
@@ -638,7 +651,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {svnadmin__bypass_hooks, 'q'} },
 
-  {"upgrade", subcommand_upgrade, {0}, {N_(
+  {"upgrade", "Upgrade a repository to the latest supported schema version.",
+    subcommand_upgrade, {0}, {N_(
     "usage: svnadmin upgrade REPOS_PATH\n"
     "\n"), N_(
     "Upgrade the repository located at REPOS_PATH to the latest supported\n"
@@ -654,15 +668,14 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"verify", subcommand_verify, {0}, {N_(
+  {"verify", "Verify the data stored in the repository.",
+    subcommand_verify, {0}, {N_(
     "usage: svnadmin verify REPOS_PATH\n"
-    "\n"), N_(
-    "Verify the data stored in the repository.\n"
    )},
    {'t', 'r', 'q', svnadmin__keep_going, 'M',
     svnadmin__check_normalization, svnadmin__metadata_only} },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
 
@@ -1660,7 +1673,7 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
   version_footer = svn_stringbuf_create(fs_desc_start, pool);
   SVN_ERR(svn_fs_print_modules(version_footer, pool));
 
-  SVN_ERR(svn_opt_print_help5(os, "svnadmin",
+  SVN_ERR(svn_opt_print_help6(os, "svnadmin",
                               opt_state ? opt_state->version : FALSE,
                               opt_state ? opt_state->quiet : FALSE,
                               /*###opt_state ? opt_state->verbose :*/ FALSE,
@@ -3181,7 +3194,7 @@ sub_main(int *exit_code,
   svn_error_t *err;
   apr_status_t apr_err;
 
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   struct svnadmin_opt_state opt_state = { 0 };
   apr_getopt_t *os;
   int opt_id;
@@ -3433,7 +3446,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is subcommand_help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "help");
 
   /* If we're not running the `help' subcommand, then look for a
      subcommand in the first argument. */
@@ -3444,8 +3457,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", subcommand_help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, subcommand_help, {0}, {""},
                   {svnadmin__version,  /* must accept its own option */
                    'q',  /* --quiet */
                   } };
@@ -3465,7 +3478,7 @@ sub_main(int *exit_code,
         {
           const char *first_arg = os->argv[os->ind++];
 
-          subcommand = svn_opt_get_canonical_subcommand3(cmd_table, first_arg);
+          subcommand = svn_opt_get_canonical_subcommand4(cmd_table, first_arg);
           if (subcommand == NULL)
             {
               svn_error_clear(
@@ -3517,11 +3530,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, options_table, subcommand,
+            svn_opt_get_option_from_code4(opt_id, options_table, subcommand,
                                           pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')

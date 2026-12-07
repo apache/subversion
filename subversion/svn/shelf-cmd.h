@@ -38,7 +38,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 
-extern const svn_opt_subcommand_desc3_t svn_cl__cmd_table_shelf3[];
+extern const svn_opt_subcommand_desc4_t svn_cl__cmd_table_shelf3[];
 /*extern const apr_getopt_option_t svn_cl__options_shelving3[];*/
 
 

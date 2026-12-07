@@ -418,11 +418,11 @@ const int svn_cl__global_options[] =
   opt_config_dir, opt_config_options, 0
 };
 
-static const svn_opt_subcommand_desc3_t
+static const svn_opt_subcommand_desc4_t
 svn_cl__cmd_table_main[] =
 {
-  { "add", svn_cl__add, {0}, {N_(
-     "Put new files and directories under version control.\n"
+  { "add", "Put new files and directories under version control.",
+     svn_cl__add, {0}, {N_(
      "usage: add PATH[@]...\n"
      "\n"), N_(
      "  Schedule unversioned PATHs for addition, so they will become versioned and\n"
@@ -453,8 +453,8 @@ svn_cl__cmd_table_main[] =
      {'N', N_("obsolete; same as --depth=empty")},
      {opt_force, N_("ignore already versioned paths")}} },
 
-  { "auth", svn_cl__auth, {0}, {N_(
-     "Manage cached authentication credentials.\n"
+  { "auth", "Manage cached authentication credentials.",
+     svn_cl__auth, {0}, {N_(
      "usage: 1. svn auth [PATTERN ...]\n"
      "       2. svn auth --remove PATTERN [PATTERN ...]\n"
      "\n"), N_(
@@ -480,9 +480,8 @@ svn_cl__cmd_table_main[] =
 
     },
 
-  { "blame", svn_cl__blame, {"praise", "annotate", "ann"}, {N_(
-     "Show when each line of a file was last (or\n"
-     "next) changed.\n"
+  { "blame", "Show when each line of a file was last (or next) changed.",
+     svn_cl__blame, {"praise", "annotate", "ann"}, {N_(
      "usage: blame [-rM:N] TARGET[@REV]...\n"
      "\n"), N_(
      "  Annotate each line of a file with the revision number and author of the\n"
@@ -505,8 +504,8 @@ svn_cl__cmd_table_main[] =
     )},
     {'r', 'v', 'g', opt_incremental, opt_xml, 'x', opt_force} },
 
-  { "cat", svn_cl__cat, {0}, {N_(
-     "Output the content of specified files or URLs.\n"
+  { "cat", "Output the content of specified files or URLs.",
+     svn_cl__cat, {0}, {N_(
      "usage: cat TARGET[@REV]...\n"
      "\n"), N_(
      "  If specified, REV determines in which revision the target is first\n"
@@ -514,9 +513,9 @@ svn_cl__cmd_table_main[] =
     )},
     {'r', opt_ignore_keywords} },
 
-  { "changelist", svn_cl__changelist, {"cl"}, {N_(
-     "Associate (or dissociate) changelist CLNAME with the named\n"
-     "files.\n"
+  { "changelist", "Add or remove files from a changelist.",
+     svn_cl__changelist, {"cl"}, {N_(
+     "Associate (or dissociate) changelist CLNAME with the named files.\n"
      "usage: 1. changelist CLNAME PATH[@]...\n"
      "       2. changelist --remove PATH[@]...\n"
     ), N_(
@@ -525,8 +524,8 @@ svn_cl__cmd_table_main[] =
     )},
     { 'q', 'R', opt_depth, opt_remove, opt_targets, opt_changelist} },
 
-  { "checkout", svn_cl__checkout, {"co"}, {N_(
-     "Check out a working copy from a repository.\n"
+  { "checkout", "Check out a working copy from a repository.",
+     svn_cl__checkout, {"co"}, {N_(
      "usage: checkout URL[@REV]... [PATH]\n"
      "\n"), N_(
      "  The new working copy (WC) will be compatible with Subversion 1.8 and\n"
@@ -563,9 +562,9 @@ svn_cl__cmd_table_main[] =
      opt_compatible_version, opt_store_pristine},
     {{'N', N_("obsolete; same as --depth=files")}} },
 
-  { "cleanup", svn_cl__cleanup, {0}, {N_(
+  { "cleanup", "Cleanup a working copy.", svn_cl__cleanup, {0}, {N_(
      "Either recover from an interrupted operation that left the working\n"
-     "copy locked, or remove unwanted files.\n"
+     "copy locked, or remove unwanted files."
      "usage: 1. cleanup [WCPATH[@]...]\n"
      "       2. cleanup --remove-unversioned [WCPATH[@]...]\n"
      "          cleanup --remove-ignored [WCPATH[@]...]\n"
@@ -597,8 +596,8 @@ svn_cl__cmd_table_main[] =
       opt_include_externals, 'q', opt_merge_cmd },
     { { opt_merge_cmd, N_("deprecated and ignored") } } },
 
-  { "commit", svn_cl__commit, {"ci"}, {N_(
-     "Send changes from your working copy to the repository.\n"
+  { "commit", "Send changes from your working copy to the repository.",
+     svn_cl__commit, {"ci"}, {N_(
      "usage: commit [PATH[@]...]\n"
      "\n"), N_(
      "  A log message must be provided, but it can be empty.  If it is not\n"
@@ -617,8 +616,8 @@ svn_cl__cmd_table_main[] =
      opt_changelist, opt_keep_changelists, opt_include_externals},
     {{'N', N_("obsolete; same as --depth=empty")}} },
 
-  { "copy", svn_cl__copy, {"cp"}, {N_(
-     "Copy files and directories in a working copy or repository.\n"
+  { "copy", "Copy files and directories in a working copy or repository.",
+     svn_cl__copy, {"cp"}, {N_(
      "usage: copy SRC[@REV]... DST[@]\n"
      "\n"), N_(
      "  SRC and DST can each be either a working copy (WC) path or URL:\n"
@@ -641,8 +640,8 @@ svn_cl__cmd_table_main[] =
     {'r', 'q', opt_ignore_externals, opt_parents, SVN_CL__LOG_MSG_OPTIONS,
      opt_pin_externals} },
 
-  { "delete", svn_cl__delete, {"del", "remove", "rm"}, {N_(
-     "Remove files and directories from version control.\n"
+  { "delete", "Remove files and directories from version control.",
+     svn_cl__delete, {"del", "remove", "rm"}, {N_(
      "usage: 1. delete PATH[@]...\n"
      "       2. delete URL[@]...\n"
      "\n"), N_(
@@ -661,8 +660,8 @@ svn_cl__cmd_table_main[] =
     )},
     {opt_force, 'q', opt_targets, SVN_CL__LOG_MSG_OPTIONS, opt_keep_local} },
 
-  { "diff", svn_cl__diff, {"di"}, {N_(
-     "Display local changes or differences between two revisions or paths.\n"
+  { "diff", "Display local changes or differences between two revisions or paths.",
+     svn_cl__diff, {"di"}, {N_(
      "usage: 1. diff\n"
      "       2. diff [-c M | -r N[:M]] [TARGET[@REV]...]\n"
      "       3. diff [-r N[:M]] --old=OLD-TGT[@OLDREV] [--new=NEW-TGT[@NEWREV]] \\\n"
@@ -705,8 +704,8 @@ svn_cl__cmd_table_main[] =
      opt_force, opt_xml, opt_use_git_diff_format, opt_patch_compatible},
     {{'N', N_("obsolete; same as --depth=files")}} },
 
-  { "export", svn_cl__export, {0}, {N_(
-     "Create an unversioned copy of a tree.\n"
+  { "export", "Create an unversioned copy of a tree.",
+     svn_cl__export, {0}, {N_(
      "usage: 1. export [-r REV] URL[@PEGREV] [UNVERSIONED_PATH[@]]\n"
      "       2. export [-r REV] WCPATH[@PEGREV] [UNVERSIONED_PATH[@]]\n"
      "\n"), N_(
@@ -732,16 +731,16 @@ svn_cl__cmd_table_main[] =
      opt_ignore_keywords},
     {{'N', N_("obsolete; same as --depth=files")}} },
 
-  { "help", svn_cl__help, {"?", "h"}, {N_(
-     "Describe the usage of this program or its subcommands.\n"
+  { "help", "Describe the usage of this program or its subcommands.",
+     svn_cl__help, {"?", "h"}, {N_(
      "usage: help [SUBCOMMAND...]\n"
     )},
     {'v'},
     {{'v', N_("also show experimental subcommands and options")}} },
   /* This command is also invoked if we see option "--help", "-h" or "-?". */
 
-  { "import", svn_cl__import, {0}, {N_(
-     "Commit an unversioned file or tree into the repository.\n"
+  { "import", "Commit an unversioned file or tree into the repository.",
+     svn_cl__import, {0}, {N_(
      "usage: import [PATH] URL\n"
      "\n"), N_(
      "  Recursively commit a copy of PATH to URL.\n"
@@ -756,8 +755,8 @@ svn_cl__cmd_table_main[] =
      SVN_CL__LOG_MSG_OPTIONS, opt_no_ignore},
     {{'N', N_("obsolete; same as --depth=files")}} },
 
-  { "info", svn_cl__info, {0}, {N_(
-     "Display information about a local or remote item.\n"
+  { "info", "Display information about a local or remote item.",
+     svn_cl__info, {0}, {N_(
      "usage: info [TARGET[@REV]...]\n"
      "\n"), N_(
      "  Print information about each TARGET (default: '.').\n"
@@ -836,9 +835,8 @@ svn_cl__cmd_table_main[] =
                         "                TARGET's working copy pristine mode")}},
   },
 
-  { "list", svn_cl__list, {"ls"},
+  { "list", "List directory entries in the repository.", svn_cl__list, {"ls"},
     {N_(
-     "List directory entries in the repository.\n"
      "usage: list [TARGET[@REV]...]\n"
      "\n"), N_(
      "  List each TARGET file and the contents of each TARGET directory as\n"
@@ -882,10 +880,11 @@ svn_cl__cmd_table_main[] =
               "                             "
               "the number of digits to three or less")}} },
 
-  { "lock", svn_cl__lock, {0}, {N_(
-     "Lock working copy paths or URLs in the repository, so that\n"
-     "no other user can commit changes to them.\n"
+  { "lock", "Lock working copy paths or URLs.",
+    svn_cl__lock, {0}, {N_(
      "usage: lock TARGET...\n"
+     "Lock working copy paths or URLs in the repository, so that\n"
+     "no other user can commit changes to them."
      "\n"), N_(
      "  Use --force to steal a lock from another user or working copy.\n"
     )},
@@ -895,8 +894,8 @@ svn_cl__cmd_table_main[] =
      {opt_force_log, N_("force validity of lock comment source")},
      {opt_force, N_("steal locks")}} },
 
-  { "log", svn_cl__log, {0}, {N_(
-     "Show the log messages for a set of revision(s) and/or path(s).\n"
+  { "log", "Show the log messages for a set of revision(s) and/or path(s).",
+     svn_cl__log, {0}, {N_(
      "usage: 1. log [PATH][@REV]\n"
      "       2. log URL[@REV] [PATH...]\n"
      "\n"), N_(
@@ -1000,11 +999,11 @@ svn_cl__cmd_table_main[] =
      {'v', N_("also print all affected paths")},
      {'q', N_("do not print the log message")}} },
 
-  { "merge", svn_cl__merge, {0}, {N_(
+  { "merge", "Merge changes into a working copy.",
+     svn_cl__merge, {0}, {N_(
       /* For this large section, let's keep it unindented for easier
        * viewing/editing. It has been vim-treated with a textwidth=75 and 'gw'
        * (with quotes and newlines removed). */
-"Merge changes into a working copy.\n"
 "usage: 1. merge SOURCE[@REV] [TARGET_WCPATH]\n"
 "          (the 'complete' merge)\n"
 "       2. merge [-c M[,N...] | -r N:M ...] SOURCE[@REV] [TARGET_WCPATH]\n"
@@ -1339,8 +1338,8 @@ svn_cl__cmd_table_main[] =
       {'N', N_("obsolete; same as --depth=files")} }
   },
 
-  { "mergeinfo", svn_cl__mergeinfo, {0}, {N_(
-     "Display merge-related information.\n"
+  { "mergeinfo", "Display merge-related information.",
+     svn_cl__mergeinfo, {0}, {N_(
      "usage: 1. mergeinfo SOURCE[@REV] [TARGET[@REV]]\n"
      "       2. mergeinfo --show-revs=WHICH SOURCE[@REV] [TARGET[@REV]]\n"
      "\n"), N_(
@@ -1372,8 +1371,8 @@ svn_cl__cmd_table_main[] =
     {'r', 'R', 'q', 'v', opt_depth, opt_show_revs, opt_mergeinfo_log,
       opt_incremental } },
 
-  { "mkdir", svn_cl__mkdir, {0}, {N_(
-     "Create a new directory under version control.\n"
+  { "mkdir", "Create a new directory under version control.",
+     svn_cl__mkdir, {0}, {N_(
      "usage: 1. mkdir PATH[@]...\n"
      "       2. mkdir URL[@]...\n"
      "\n"), N_(
@@ -1394,8 +1393,8 @@ svn_cl__cmd_table_main[] =
     )},
     {'q', opt_parents, SVN_CL__LOG_MSG_OPTIONS} },
 
-  { "move", svn_cl__move, {"mv", "rename", "ren"}, {N_(
-     "Move (rename) an item in a working copy or repository.\n"
+  { "move", "Move (rename) an item in a working copy or repository.",
+     svn_cl__move, {"mv", "rename", "ren"}, {N_(
      "usage: move SRC[@]... DST\n"
      "\n"), N_(
      "  SRC and DST can both be working copy (WC) paths or URLs:\n"
@@ -1421,8 +1420,8 @@ svn_cl__cmd_table_main[] =
      SVN_CL__LOG_MSG_OPTIONS, 'r'},
     {{'r', "deprecated and ignored"}} },
 
-  { "patch", svn_cl__patch, {0}, {N_(
-     "Apply a patch to a working copy.\n"
+  { "patch", "Apply a patch to a working copy.",
+     svn_cl__patch, {0}, {N_(
      "usage: patch PATCHFILE [WCPATH[@]]\n"
      "\n"), N_(
      "  Apply a unidiff patch in PATCHFILE to the working copy WCPATH.\n"
@@ -1473,8 +1472,8 @@ svn_cl__cmd_table_main[] =
     {'q', opt_dry_run, opt_strip, opt_reverse_diff,
      opt_ignore_whitespace} },
 
-  { "propdel", svn_cl__propdel, {"pdel", "pd"}, {N_(
-     "Remove a property from files, dirs, or revisions.\n"
+  { "propdel", "Remove a property from files, dirs, or revisions.",
+     svn_cl__propdel, {"pdel", "pd"}, {N_(
      "usage: 1. propdel PROPNAME [PATH[@]...]\n"
      "       2. propdel PROPNAME --revprop -r REV [TARGET[@]]\n"
      "\n"), N_(
@@ -1490,8 +1489,8 @@ svn_cl__cmd_table_main[] =
     )},
     {'q', 'R', opt_depth, 'r', opt_revprop, opt_changelist} },
 
-  { "propedit", svn_cl__propedit, {"pedit", "pe"}, {N_(
-     "Edit a property with an external editor.\n"
+  { "propedit", "Edit a property with an external editor.",
+     svn_cl__propedit, {"pedit", "pe"}, {N_(
      "usage: 1. propedit PROPNAME TARGET[@]...\n"
      "       2. propedit PROPNAME --revprop -r REV [TARGET[@]]\n"
      "\n"), N_(
@@ -1507,8 +1506,8 @@ svn_cl__cmd_table_main[] =
     )},
     {'r', opt_revprop, SVN_CL__LOG_MSG_OPTIONS, opt_force} },
 
-  { "propget", svn_cl__propget, {"pget", "pg"}, {N_(
-     "Print the value of a property on files, dirs, or revisions.\n"
+  { "propget", "Print the value of a property on files, dirs, or revisions.",
+     svn_cl__propget, {"pget", "pg"}, {N_(
      "usage: 1. propget PROPNAME [TARGET[@REV]...]\n"
      "       2. propget PROPNAME --revprop -r REV [TARGET[@]]\n"
      "\n"), N_(
@@ -1538,8 +1537,8 @@ svn_cl__cmd_table_main[] =
     {{'v', N_("print path, name and value on separate lines")},
      {opt_strict, N_("(deprecated; use --no-newline)")}} },
 
-  { "proplist", svn_cl__proplist, {"plist", "pl"}, {N_(
-     "List all properties on files, dirs, or revisions.\n"
+  { "proplist", "List all properties on files, dirs, or revisions.",
+     svn_cl__proplist, {"plist", "pl"}, {N_(
      "usage: 1. proplist [TARGET[@REV]...]\n"
      "       2. proplist --revprop -r REV [TARGET[@]]\n"
      "\n"), N_(
@@ -1562,8 +1561,8 @@ svn_cl__cmd_table_main[] =
     {{'v', N_("print path, name and value on separate lines")},
      {'q', N_("don't print the path")}} },
 
-  { "propset", svn_cl__propset, {"pset", "ps"}, {N_(
-     "Set the value of a property on files, dirs, or revisions.\n"
+  { "propset", "Set the value of a property on files, dirs, or revisions.",
+     svn_cl__propset, {"pset", "ps"}, {N_(
      "usage: 1. propset PROPNAME PROPVAL PATH[@]...\n"
      "       2. propset PROPNAME --revprop -r REV PROPVAL [TARGET[@]]\n"
      "\n"), N_(
@@ -1657,8 +1656,8 @@ svn_cl__cmd_table_main[] =
      opt_force, opt_changelist },
     {{'F', N_("read property value from file ARG")}} },
 
-  { "relocate", svn_cl__relocate, {0}, {N_(
-     "Relocate the working copy to point to a different repository root URL.\n"
+  { "relocate", "Relocate the working copy to point to a different repository root URL.",
+     svn_cl__relocate, {0}, {N_(
      "usage: 1. relocate FROM-PREFIX TO-PREFIX [PATH...]\n"
      "       2. relocate TO-URL [PATH]\n"
      "\n"), N_(
@@ -1681,8 +1680,8 @@ svn_cl__cmd_table_main[] =
     )},
     {opt_ignore_externals} },
 
-  { "resolve", svn_cl__resolve, {0}, {N_(
-     "Resolve conflicts on working copy files or directories.\n"
+  { "resolve", "Resolve conflicts on working copy files or directories.",
+     svn_cl__resolve, {0}, {N_(
      "usage: resolve [PATH[@]...]\n"
      "\n"), N_(
      "  By default, perform interactive conflict resolution on PATH.\n"
@@ -1744,8 +1743,8 @@ svn_cl__cmd_table_main[] =
                      "                             "
                      "'theirs-conflict', 'mine-full', 'theirs-full')")}} },
 
-  { "resolved", svn_cl__resolved, {0}, {N_(
-     "Remove 'conflicted' state on working copy files or directories.\n"
+  { "resolved", "Remove 'conflicted' state on working copy files or directories.",
+     svn_cl__resolved, {0}, {N_(
      "usage: resolved PATH[@]...\n"
      "\n"), N_(
      "  Note:  this subcommand does not semantically resolve conflicts or\n"
@@ -1759,8 +1758,8 @@ svn_cl__cmd_table_main[] =
     )},
     {opt_targets, 'R', opt_depth, 'q'} },
 
-  { "revert", svn_cl__revert, {0}, {N_(
-     "Restore pristine working copy state (undo local changes).\n"
+  { "revert", "Restore pristine working copy state (undo local changes).",
+     svn_cl__revert, {0}, {N_(
      "usage: revert PATH[@]...\n"
      "\n"), N_(
      "  Revert changes in the working copy at or within PATH, and remove\n"
@@ -1777,8 +1776,8 @@ svn_cl__cmd_table_main[] =
     {opt_targets, 'R', opt_depth, 'q', opt_changelist,
      opt_remove_added} },
 
-  { "status", svn_cl__status, {"stat", "st"}, {N_(
-     "Print the status of working copy files and directories.\n"
+  { "status", "Print the status of working copy files and directories.",
+     svn_cl__status, {"stat", "st"}, {N_(
      "usage: status [PATH[@]...]\n"
      "\n"), N_(
      "  With no args, print only locally modified items (no network access).\n"
@@ -1879,8 +1878,8 @@ svn_cl__cmd_table_main[] =
     {{'q', N_("don't print unversioned items")},
      {'N', N_("obsolete; same as --depth=immediates")}} },
 
-  { "switch", svn_cl__switch, {"sw"}, {N_(
-     "Update the working copy to a different URL within the same\n"
+  { "switch", "Update the working copy to a different URL within the same",
+     svn_cl__switch, {"sw"}, {N_(
      "repository.\n"
      "usage: 1. switch URL[@PEGREV] [PATH]\n"
      "       2. switch --relocate FROM-PREFIX TO-PREFIX [PATH...]\n"
@@ -1929,8 +1928,8 @@ svn_cl__cmd_table_main[] =
      {'N', N_("obsolete; same as --depth=files")}}
   },
 
-  { "unlock", svn_cl__unlock, {0}, {N_(
-     "Unlock working copy paths or URLs.\n"
+  { "unlock", "Unlock working copy paths or URLs.",
+     svn_cl__unlock, {0}, {N_(
      "usage: unlock TARGET[@]...\n"
      "\n"), N_(
      "  Use --force to break a lock held by another user or working copy.\n"
@@ -1942,8 +1941,8 @@ svn_cl__cmd_table_main[] =
     { opt_targets, opt_force, 'q' },
     {{opt_force, N_("break locks")}} },
 
-  { "update", svn_cl__update, {"up"},  {N_(
-     "Bring changes from the repository into the working copy.\n"
+  { "update", "Bring changes from the repository into the working copy.",
+     svn_cl__update, {"up"},  {N_(
      "usage: update [PATH[@]...]\n"
      "\n"), N_(
      "  If no revision is given, bring working copy up-to-date with HEAD rev.\n"
@@ -2000,8 +1999,8 @@ svn_cl__cmd_table_main[] =
        N_("handle unversioned obstructions as changes")},
       {'N', N_("obsolete; same as --depth=files")} } },
 
-  { "upgrade", svn_cl__upgrade, {0}, {N_(
-     "Upgrade the metadata storage format for a working copy.\n"
+  { "upgrade", "Upgrade the metadata storage format for a working copy.",
+     svn_cl__upgrade, {0}, {N_(
      "usage: upgrade [WCPATH[@]...]\n"
      "\n"), N_(
      "  The upgraded working copy will be compatible with Subversion 1.8 and\n"
@@ -2020,10 +2019,10 @@ svn_cl__cmd_table_main[] =
     )},
     { 'q', opt_compatible_version } },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
-const svn_opt_subcommand_desc3_t *svn_cl__cmd_table = svn_cl__cmd_table_main;
+const svn_opt_subcommand_desc4_t *svn_cl__cmd_table = svn_cl__cmd_table_main;
 
 
 /* Version compatibility check */
@@ -2107,14 +2106,14 @@ viewspec_from_word(enum svn_cl__viewspec_t *viewspec,
  * adding additional commands from CMDS_ADD.
  * (TODO: and the options table) */
 static void
-add_commands(const svn_opt_subcommand_desc3_t *cmds_add,
+add_commands(const svn_opt_subcommand_desc4_t *cmds_add,
              apr_pool_t *pool)
 {
-  int elt_size = sizeof(svn_opt_subcommand_desc3_t);
-  const svn_opt_subcommand_desc3_t *cmds_old = svn_cl__cmd_table;
-  const svn_opt_subcommand_desc3_t *cmd;
+  int elt_size = sizeof(svn_opt_subcommand_desc4_t);
+  const svn_opt_subcommand_desc4_t *cmds_old = svn_cl__cmd_table;
+  const svn_opt_subcommand_desc4_t *cmd;
   int n_cmds_old, n_cmds_add, n_cmds_new;
-  svn_opt_subcommand_desc3_t *cmds_new;
+  svn_opt_subcommand_desc4_t *cmds_new;
 
   for (cmd = cmds_old; cmd->name; cmd++) ;
   n_cmds_old = (int)(cmd - cmds_old);
@@ -2211,7 +2210,7 @@ sub_main(int *exit_code,
   apr_array_header_t *received_opts;
   const char *exp_cmds;
   int i;
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   const char *dash_F_arg = NULL;
   svn_cl__cmd_baton_t command_baton;
   svn_auth_baton_t *ab;
@@ -2775,7 +2774,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is svn_cl__help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(svn_cl__cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(svn_cl__cmd_table, "help");
 
   /* If we're not running the `help' subcommand, then look for a
      subcommand in the first argument. */
@@ -2786,8 +2785,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-              { "--version", svn_cl__help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+              { "--version", NULL, svn_cl__help, {0}, {""},
                   {opt_version,    /* must accept its own option */
                    'q',            /* brief output */
                    'v',            /* verbose output */
@@ -2811,7 +2810,7 @@ sub_main(int *exit_code,
           const char *first_arg;
 
           first_arg = os->argv[os->ind++];
-          subcommand = svn_opt_get_canonical_subcommand3(svn_cl__cmd_table,
+          subcommand = svn_opt_get_canonical_subcommand4(svn_cl__cmd_table,
                                                          first_arg);
           if (subcommand == NULL)
             {
@@ -2849,12 +2848,12 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id,
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id,
                                              svn_cl__global_options))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, svn_cl__options,
+            svn_opt_get_option_from_code4(opt_id, svn_cl__options,
                                           subcommand, pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')

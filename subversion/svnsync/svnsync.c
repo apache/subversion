@@ -89,9 +89,10 @@ enum svnsync__opt {
                              svnsync_opt_config_dir, \
                              svnsync_opt_config_options
 
-static const svn_opt_subcommand_desc3_t svnsync_cmd_table[] =
+static const svn_opt_subcommand_desc4_t svnsync_cmd_table[] =
   {
-    { "initialize", initialize_cmd, { "init" }, {N_(
+    { "initialize", "Initialize repositories for synchronization.",
+      initialize_cmd, { "init" }, {N_(
          "usage: svnsync initialize DEST_URL SOURCE_URL\n"
          "\n"), N_(
          "Initialize a destination repository for synchronization from\n"
@@ -118,7 +119,8 @@ static const svn_opt_subcommand_desc3_t svnsync_cmd_table[] =
       { SVNSYNC_OPTS_DEFAULT, svnsync_opt_source_prop_encoding, 'q',
         svnsync_opt_allow_non_empty, svnsync_opt_disable_locking,
         svnsync_opt_steal_lock, 'M' } },
-    { "synchronize", synchronize_cmd, { "sync" }, {N_(
+    { "synchronize", "Run repository synchronization.",
+      synchronize_cmd, { "sync" }, {N_(
          "usage: svnsync synchronize DEST_URL [SOURCE_URL]\n"
          "\n"), N_(
          "Transfer all pending revisions to the destination from the source\n"
@@ -132,7 +134,8 @@ static const svn_opt_subcommand_desc3_t svnsync_cmd_table[] =
       )},
       { SVNSYNC_OPTS_DEFAULT, svnsync_opt_source_prop_encoding, 'q',
         svnsync_opt_disable_locking, svnsync_opt_steal_lock, 'M' } },
-    { "copy-revprops", copy_revprops_cmd, { 0 }, {N_(
+    { "copy-revprops", "Synchronize revision properties.",
+      copy_revprops_cmd, { 0 }, {N_(
          "usage:\n"
          "\n"), N_(
          "    1. svnsync copy-revprops DEST_URL [SOURCE_URL]\n"
@@ -159,20 +162,20 @@ static const svn_opt_subcommand_desc3_t svnsync_cmd_table[] =
       { SVNSYNC_OPTS_DEFAULT, svnsync_opt_source_prop_encoding, 'q', 'r',
         svnsync_opt_disable_locking, svnsync_opt_steal_lock,
         svnsync_opt_skip_unchanged, 'M' } },
-    { "info", info_cmd, { 0 }, {N_(
+    { "info", "Print information about synchronization of a destination.",
+      info_cmd, { 0 }, {N_(
          "usage: svnsync info DEST_URL\n"
          "\n"), N_(
          "Print information about the synchronization destination repository\n"
          "located at DEST_URL.\n"
       )},
       { SVNSYNC_OPTS_DEFAULT } },
-    { "help", help_cmd, { "?", "h" }, {N_(
+    { "help", "Describe the usage of this program or its subcommands.",
+      help_cmd, { "?", "h" }, {N_(
          "usage: svnsync help [SUBCOMMAND...]\n"
-         "\n"), N_(
-         "Describe the usage of this program or its subcommands.\n"
       )},
       { 0 } },
-    { NULL, NULL, { 0 }, {NULL}, { 0 } }
+    { NULL, NULL, NULL, { 0 }, {NULL}, { 0 } }
   };
 
 static const apr_getopt_option_t svnsync_options[] =
@@ -1939,7 +1942,7 @@ help_cmd(apr_getopt_t *os, void *baton, apr_pool_t *pool)
 
   SVN_ERR(svn_ra_print_modules(version_footer, pool));
 
-  SVN_ERR(svn_opt_print_help5(os, "svnsync",
+  SVN_ERR(svn_opt_print_help6(os, "svnsync",
                               opt_baton ? opt_baton->version : FALSE,
                               opt_baton ? opt_baton->quiet : FALSE,
                               /*###opt_state ? opt_state->verbose :*/ FALSE,
@@ -1965,7 +1968,7 @@ sub_main(int *exit_code,
          const svn_cmdline__argv_char_t *cmdline_argv[],
          apr_pool_t *pool)
 {
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   apr_array_header_t *received_opts;
   opt_baton_t opt_baton;
   svn_config_t *config;
@@ -2189,7 +2192,7 @@ sub_main(int *exit_code,
     }
 
   if (opt_baton.help)
-    subcommand = svn_opt_get_canonical_subcommand3(svnsync_cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(svnsync_cmd_table, "help");
 
   SVN_ERR(svn_cmdline__be_interactive(&opt_baton.non_interactive,
                                       force_interactive));
@@ -2259,8 +2262,8 @@ sub_main(int *exit_code,
           if (opt_baton.version)
             {
               /* Use the "help" subcommand to handle "--version". */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", help_cmd, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, help_cmd, {0}, {""},
                   {svnsync_opt_version,  /* must accept its own option */
                    'q',  /* --quiet */
                   } };
@@ -2278,7 +2281,7 @@ sub_main(int *exit_code,
         {
           const char *first_arg = os->argv[os->ind++];
 
-          subcommand = svn_opt_get_canonical_subcommand3(svnsync_cmd_table,
+          subcommand = svn_opt_get_canonical_subcommand4(svnsync_cmd_table,
                                                          first_arg);
           if (subcommand == NULL)
             {
@@ -2296,11 +2299,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, svnsync_options, subcommand,
+            svn_opt_get_option_from_code4(opt_id, svnsync_options, subcommand,
                                           pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')

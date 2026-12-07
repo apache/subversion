@@ -1240,11 +1240,11 @@ svn_cl__wc_copy_mods(apr_getopt_t *os,
   return SVN_NO_ERROR;
 }
 
-const svn_opt_subcommand_desc3_t
+const svn_opt_subcommand_desc4_t
 svn_cl__cmd_table_shelf3[] =
 {
-  { "x-shelf-diff", svn_cl__shelf_diff, {0}, {N_(
-     "Show shelved changes as a diff.\n"
+  { "x-shelf-diff", "Show shelved changes as a diff.",
+     svn_cl__shelf_diff, {0}, {N_(
      "usage: x-shelf-diff SHELF [VERSION]\n"
      "\n"), N_(
      "  Show the changes in SHELF:VERSION (default: latest) as a diff.\n"
@@ -1258,8 +1258,8 @@ svn_cl__cmd_table_shelf3[] =
     {opt_summarize},
   },
 
-  { "x-shelf-drop", svn_cl__shelf_drop, {0}, {N_(
-     "Delete a shelf.\n"
+  { "x-shelf-drop", "Delete a shelf.",
+     svn_cl__shelf_drop, {0}, {N_(
      "usage: x-shelf-drop SHELF [PATH ...]\n"
      "\n"), N_(
      "  Delete the shelves named SHELF from the working copies containing PATH\n"
@@ -1270,8 +1270,8 @@ svn_cl__cmd_table_shelf3[] =
     )},
   },
 
-  { "x-shelf-list", svn_cl__shelf_list, {"x-shelves"}, {N_(
-     "List shelves.\n"
+  { "x-shelf-list", "List shelves.",
+     svn_cl__shelf_list, {"x-shelves"}, {N_(
      "usage: x-shelf-list [PATH ...]\n"
      "\n"), N_(
      "  List shelves for each working copy containing PATH (default is '.')\n"
@@ -1284,8 +1284,8 @@ svn_cl__cmd_table_shelf3[] =
     {'q', 'v'}
   },
 
-  { "x-shelf-list-by-paths", svn_cl__shelf_list_by_paths, {0}, {N_(
-     "List which shelf affects each path.\n"
+  { "x-shelf-list-by-paths", "List which shelf affects each path.",
+     svn_cl__shelf_list_by_paths, {0}, {N_(
      "usage: x-shelf-list-by-paths [PATH...]\n"
      "\n"), N_(
      "  List which shelf most recently affects each path below the given PATHs.\n"
@@ -1295,8 +1295,8 @@ svn_cl__cmd_table_shelf3[] =
     )},
   },
 
-  { "x-shelf-log", svn_cl__shelf_log, {0}, {N_(
-     "Show the versions of a shelf.\n"
+  { "x-shelf-log", "Show the versions of a shelf.",
+     svn_cl__shelf_log, {0}, {N_(
      "usage: x-shelf-log SHELF [PATH...]\n"
      "\n"), N_(
      "  Show all versions of SHELF for each working copy containing PATH (the\n"
@@ -1308,8 +1308,8 @@ svn_cl__cmd_table_shelf3[] =
     {'q', 'v'}
   },
 
-  { "x-shelf-save", svn_cl__shelf_save, {0}, {N_(
-     "Copy local changes onto a new version of a shelf.\n"
+  { "x-shelf-save", "Copy local changes onto a new version of a shelf.",
+     svn_cl__shelf_save, {0}, {N_(
      "usage: x-shelf-save SHELF [PATH...]\n"
      "\n"), N_(
      "  Save local changes in the given PATHs as a new version of SHELF.\n"
@@ -1326,8 +1326,8 @@ svn_cl__cmd_table_shelf3[] =
     }
   },
 
-  { "x-shelve", svn_cl__shelf_shelve, {0}, {N_(
-     "Move local changes onto a shelf.\n"
+  { "x-shelve", "Move local changes onto a shelf.",
+     svn_cl__shelf_shelve, {0}, {N_(
      "usage: x-shelve [--keep-local] SHELF [PATH...]\n"
      "\n"), N_(
      "  Save the local changes in the given PATHs to a new or existing SHELF.\n"
@@ -1359,8 +1359,8 @@ svn_cl__cmd_table_shelf3[] =
      SVN_CL__LOG_MSG_OPTIONS,
     } },
 
-  { "x-unshelve", svn_cl__shelf_unshelve, {0}, {N_(
-     "Copy shelved changes back into the WC.\n"
+  { "x-unshelve", "Copy shelved changes back into the WC.",
+     svn_cl__shelf_unshelve, {0}, {N_(
      "usage: x-unshelve [--drop] [SHELF [VERSION]]\n"
      "\n"), N_(
      "  Apply the changes stored in SHELF to the working copy.\n"
@@ -1389,8 +1389,8 @@ svn_cl__cmd_table_shelf3[] =
     )},
     {opt_drop, 'q', opt_dry_run, opt_force} },
 
-  { "x-wc-copy-mods", svn_cl__wc_copy_mods, {0}, {N_(
-     "Copy local modifications from one WC to another.\n"
+  { "x-wc-copy-mods", "Copy local modifications from one WC to another.",
+     svn_cl__wc_copy_mods, {0}, {N_(
      "usage: x-wc-copy-mods SRC_WC_PATH DST_WC_PATH\n"
      "\n"), N_(
      "  The source and destination WC paths may be in the same WC or in different"
@@ -1401,6 +1401,6 @@ svn_cl__cmd_table_shelf3[] =
     )},
   },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 

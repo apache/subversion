@@ -212,46 +212,41 @@ static const apr_getopt_option_t options_table[] =
 /* Array of available subcommands.
  * The entire list must be terminated with an entry of nulls.
  */
-static const svn_opt_subcommand_desc3_t cmd_table[] =
+static const svn_opt_subcommand_desc4_t cmd_table[] =
 {
-  {"author", subcommand_author, {0}, {N_(
+  {"author", "Print the author.", subcommand_author, {0}, {N_(
       "usage: svnlook author REPOS_PATH\n"
-      "\n"), N_(
-      "Print the author.\n"
-   )},
+      )},
    {'r', 't'} },
 
-  {"cat", subcommand_cat, {0}, {N_(
+  {"cat", "Print the contents of a file.", subcommand_cat, {0}, {N_(
       "usage: svnlook cat REPOS_PATH FILE_PATH\n"
       "\n"), N_(
-      "Print the contents of a file.  Leading '/' on FILE_PATH is optional.\n"
+      "Leading '/' on FILE_PATH is optional.\n"
    )},
    {'r', 't'} },
 
-  {"changed", subcommand_changed, {0}, {N_(
+  {"changed", "Print the paths that were changed.",
+    subcommand_changed, {0}, {N_(
       "usage: svnlook changed REPOS_PATH\n"
-      "\n"), N_(
-      "Print the paths that were changed.\n"
-   )},
+      )},
    {'r', 't', svnlook__copy_info} },
 
-  {"date", subcommand_date, {0}, {N_(
+  {"date", "Print the datestamp.\n", subcommand_date, {0}, {N_(
       "usage: svnlook date REPOS_PATH\n"
-      "\n"), N_(
-      "Print the datestamp.\n"
    )},
    {'r', 't'} },
 
-  {"diff", subcommand_diff, {0}, {N_(
+  {"diff", "Print GNU-style diffs of changed files and properties.",
+    subcommand_diff, {0}, {N_(
       "usage: svnlook diff REPOS_PATH\n"
-      "\n"), N_(
-      "Print GNU-style diffs of changed files and properties.\n"
    )},
    {'r', 't', svnlook__no_diff_deleted, svnlook__no_diff_added,
     svnlook__diff_copy_from, svnlook__diff_cmd, 'x',
     svnlook__ignore_properties, svnlook__properties_only} },
 
-  {"dirs-changed", subcommand_dirschanged, {0}, {N_(
+  {"dirs-changed", "Print changed directories.",
+    subcommand_dirschanged, {0}, {N_(
       "usage: svnlook dirs-changed REPOS_PATH\n"
       "\n"), N_(
       "Print the directories that were themselves changed (property edits)\n"
@@ -259,7 +254,7 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 't'} },
 
-  {"filesize", subcommand_filesize, {0}, {N_(
+  {"filesize", "Print the size of a file.", subcommand_filesize, {0}, {N_(
       "usage: svnlook filesize REPOS_PATH PATH_IN_REPOS\n"
       "\n"), N_(
       "Print the size (in bytes) of the file located at PATH_IN_REPOS as\n"
@@ -267,14 +262,14 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 't'} },
 
-  {"help", subcommand_help, {"?", "h"}, {N_(
+  {"help", "Describe the usage of this program or its subcommands.",
+    subcommand_help, {"?", "h"}, {N_(
       "usage: svnlook help [SUBCOMMAND...]\n"
-      "\n"), N_(
-      "Describe the usage of this program or its subcommands.\n"
    )},
    {0} },
 
-  {"history", subcommand_history, {0}, {N_(
+  {"history", "Print information about the history of a path.",
+    subcommand_history, {0}, {N_(
       "usage: svnlook history REPOS_PATH [PATH_IN_REPOS]\n"
       "\n"), N_(
       "Print information about the history of a path in the repository (or\n"
@@ -282,28 +277,27 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', svnlook__show_ids, 'l'} },
 
-  {"info", subcommand_info, {0}, {N_(
+  {"info", "Print information about the repository.",
+    subcommand_info, {0}, {N_(
       "usage: svnlook info REPOS_PATH\n"
       "\n"), N_(
       "Print the author, datestamp, log message size, and log message.\n"
    )},
    {'r', 't'} },
 
-  {"lock", subcommand_lock, {0}, {N_(
+  {"lock", "If a lock exists on a path in the repository, describe it.",
+    subcommand_lock, {0}, {N_(
       "usage: svnlook lock REPOS_PATH PATH_IN_REPOS\n"
-      "\n"), N_(
-      "If a lock exists on a path in the repository, describe it.\n"
    )},
    {0} },
 
-  {"log", subcommand_log, {0}, {N_(
+  {"log", "Print the log message.", subcommand_log, {0}, {N_(
       "usage: svnlook log REPOS_PATH\n"
-      "\n"), N_(
-      "Print the log message.\n"
    )},
    {'r', 't'} },
 
-  {"propget", subcommand_pget, {"pget", "pg"}, {N_(
+  {"propget", "Print the raw value of a property.",
+    subcommand_pget, {"pget", "pg"}, {N_(
       "usage: 1. svnlook propget REPOS_PATH PROPNAME PATH_IN_REPOS\n"
       "                    "
       /* The line above is actually needed, so do NOT delete it! */
@@ -314,7 +308,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 't', 'v', svnlook__revprop_opt, svnlook__show_inherited_props} },
 
-  {"proplist", subcommand_plist, {"plist", "pl"}, {N_(
+  {"proplist", "Print properties of a path or a revision.",
+    subcommand_plist, {"plist", "pl"}, {N_(
       "usage: 1. svnlook proplist REPOS_PATH PATH_IN_REPOS\n"
       "                      "
       /* The line above is actually needed, so do NOT delete it! */
@@ -327,7 +322,7 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    {'r', 't', 'v', svnlook__revprop_opt, svnlook__xml_opt,
     svnlook__show_inherited_props} },
 
-  {"tree", subcommand_tree, {0}, {N_(
+  {"tree", "Print the tree.", subcommand_tree, {0}, {N_(
       "usage: svnlook tree REPOS_PATH [PATH_IN_REPOS]\n"
       "\n"), N_(
       "Print the tree, starting at PATH_IN_REPOS (if supplied, at the root\n"
@@ -335,21 +330,18 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 't', 'N', svnlook__show_ids, svnlook__full_paths, 'M'} },
 
-  {"uuid", subcommand_uuid, {0}, {N_(
+  {"uuid", "Print the repository's UUID.\n", subcommand_uuid, {0}, {N_(
       "usage: svnlook uuid REPOS_PATH\n"
-      "\n"), N_(
-      "Print the repository's UUID.\n"
    )},
    {0} },
 
-  {"youngest", subcommand_youngest, {0}, {N_(
+  {"youngest", "Print the youngest revision number.\n",
+    subcommand_youngest, {0}, {N_(
       "usage: svnlook youngest REPOS_PATH\n"
-      "\n"), N_(
-      "Print the youngest revision number.\n"
    )},
    {svnlook__no_newline} },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
 
@@ -2255,7 +2247,7 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
   version_footer = svn_stringbuf_create(fs_desc_start, pool);
   SVN_ERR(svn_fs_print_modules(version_footer, pool));
 
-  SVN_ERR(svn_opt_print_help5(os, "svnlook",
+  SVN_ERR(svn_opt_print_help6(os, "svnlook",
                               opt_state ? opt_state->version : FALSE,
                               opt_state ? opt_state->quiet : FALSE,
                               opt_state ? opt_state->verbose : FALSE,
@@ -2473,7 +2465,7 @@ sub_main(int *exit_code,
   svn_error_t *err;
   apr_status_t apr_err;
 
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   struct svnlook_opt_state opt_state;
   apr_getopt_t *os;
   int opt_id;
@@ -2665,7 +2657,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is subcommand_help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "help");
 
   /* If we're not running the `help' subcommand, then look for a
      subcommand in the first argument. */
@@ -2676,8 +2668,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", subcommand_help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, subcommand_help, {0}, {""},
                   {svnlook__version,  /* must accept its own option */
                    'q', 'v',
                   } };
@@ -2698,7 +2690,7 @@ sub_main(int *exit_code,
         {
           const char *first_arg = os->argv[os->ind++];
 
-          subcommand = svn_opt_get_canonical_subcommand3(cmd_table, first_arg);
+          subcommand = svn_opt_get_canonical_subcommand4(cmd_table, first_arg);
           if (subcommand == NULL)
             {
               svn_error_clear(
@@ -2782,11 +2774,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, options_table, subcommand,
+            svn_opt_get_option_from_code4(opt_id, options_table, subcommand,
                                           pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')
