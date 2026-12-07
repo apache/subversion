@@ -1956,8 +1956,8 @@ get_contents_from_fulltext(svn_boolean_t *cached,
   void *dummy;
   fulltext_baton_t fulltext_baton;
 
-  SVN_ERR_ASSERT((apr_size_t)baton->fulltext_delivered
-                 == baton->fulltext_delivered);
+  SVN_ERR_ASSERT(baton->fulltext_delivered <= APR_SIZE_MAX);
+
   fulltext_baton.buffer = buffer;
   fulltext_baton.start = (apr_size_t)baton->fulltext_delivered;
   fulltext_baton.len = *len;
@@ -2039,7 +2039,7 @@ skip_contents(struct rep_read_baton *baton,
 
       /* This should only be happening if BATON->LEN and LEN are
        * cacheable, implying they fit into memory. */
-      SVN_ERR_ASSERT((apr_size_t)to_alloc == to_alloc);
+      SVN_ERR_ASSERT(to_alloc <= APR_SIZE_MAX);
 
       /* Allocate the fulltext buffer. */
       baton->current_fulltext = svn_stringbuf_create_ensure(
