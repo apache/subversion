@@ -302,8 +302,6 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
   {"propget", "Print the raw value of a property.",
     subcommand_pget, {"pget", "pg"}, {N_(
       "usage: 1. svnlook propget REPOS_PATH PROPNAME PATH_IN_REPOS\n"
-      "                    "
-      /* The line above is actually needed, so do NOT delete it! */
       "       2. svnlook propget --revprop REPOS_PATH PROPNAME\n"
       "\n"), N_(
       "Print the raw value of a property on a path in the repository.\n"
@@ -314,8 +312,6 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
   {"proplist", "Print properties of a path or a revision.",
     subcommand_plist, {"plist", "pl"}, {N_(
       "usage: 1. svnlook proplist REPOS_PATH PATH_IN_REPOS\n"
-      "                      "
-      /* The line above is actually needed, so do NOT delete it! */
       "       2. svnlook proplist --revprop REPOS_PATH\n"
       "\n"), N_(
       "List the properties of a path in the repository, or\n"

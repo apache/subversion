@@ -347,7 +347,7 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
   {"delrevprop", "Delete a revision property.",
     subcommand_delrevprop, {0}, {N_(
     "usage: 1. svnadmin delrevprop REPOS_PATH -r REVISION NAME\n"
-    "                   2. svnadmin delrevprop REPOS_PATH -t TXN NAME\n"
+    "       2. svnadmin delrevprop REPOS_PATH -t TXN NAME\n"
     "\n"), N_(
     "1. Delete the property NAME on revision REVISION.\n"
     "\n"), N_(
@@ -414,7 +414,7 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
   {"freeze", "Prevent commits to the repository while running an arbitary program.",
     subcommand_freeze, {0}, {N_(
     "usage: 1. svnadmin freeze REPOS_PATH -- PROGRAM [ARG...]\n"
-    "               2. svnadmin freeze -F FILE -- PROGRAM [ARG...]\n"
+    "       2. svnadmin freeze -F FILE -- PROGRAM [ARG...]\n"
     "\n"), N_(
     "1. Run PROGRAM passing ARGS while holding a write-lock on REPOS_PATH.\n"
     "   Allows safe use of third-party backup tools on a live repository.\n"
@@ -617,7 +617,7 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
   {"setrevprop", "Set a property on a revision.",
     subcommand_setrevprop, {0}, {N_(
     "usage: 1. svnadmin setrevprop REPOS_PATH -r REVISION NAME FILE\n"
-    "                   2. svnadmin setrevprop REPOS_PATH -t TXN NAME FILE\n"
+    "       2. svnadmin setrevprop REPOS_PATH -t TXN NAME FILE\n"
     "\n"), N_(
     "1. Set the property NAME on revision REVISION to the contents of FILE.\n"
     "\n"), N_(
