@@ -174,7 +174,7 @@ static const svn_opt_subcommand_desc4_t svnsync_cmd_table[] =
       help_cmd, { "?", "h" }, {N_(
          "usage: svnsync help [SUBCOMMAND...]\n"
       )},
-      { 0 } },
+      { 'v' } },
     { NULL, NULL, NULL, { 0 }, {NULL}, { 0 } }
   };
 
@@ -290,6 +290,8 @@ static const apr_getopt_option_t svnsync_options[] =
                        N_("show program version information")},
     {"help",           'h', 0,
                        N_("show help on a subcommand")},
+    {"verbose",        'v', 0,
+                       N_("print subcommand descriptions")},
     {NULL,             '?', 0,
                        N_("show help on a subcommand")},
     { 0, 0, 0, 0 }
@@ -323,6 +325,7 @@ typedef struct opt_baton_t {
   svn_boolean_t help;
   svn_opt_revision_t start_rev;
   svn_opt_revision_t end_rev;
+  svn_boolean_t verbose;
 } opt_baton_t;
 
 
@@ -1945,7 +1948,7 @@ help_cmd(apr_getopt_t *os, void *baton, apr_pool_t *pool)
   SVN_ERR(svn_opt_print_help6(os, "svnsync",
                               opt_baton ? opt_baton->version : FALSE,
                               opt_baton ? opt_baton->quiet : FALSE,
-                              /*###opt_state ? opt_state->verbose :*/ FALSE,
+                              opt_baton ? opt_baton->verbose : FALSE,
                               version_footer->data, header,
                               svnsync_cmd_table, svnsync_options, NULL,
                               NULL, pool));
@@ -2177,6 +2180,10 @@ sub_main(int *exit_code,
           case '?':
           case 'h':
             opt_baton.help = TRUE;
+            break;
+
+          case 'v':
+            opt_baton.verbose = TRUE;
             break;
 
           default:

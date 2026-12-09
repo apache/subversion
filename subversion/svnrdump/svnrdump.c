@@ -102,7 +102,7 @@ static const svn_opt_subcommand_desc4_t svnrdump__cmd_table[] =
     0, { "?", "h" }, {N_(
        "usage: svnrdump help [SUBCOMMAND...]\n"
     )},
-    { 0 } },
+    { 'v' } },
   { NULL, NULL, NULL, { 0 }, {NULL}, { 0 } }
 };
 
@@ -166,6 +166,8 @@ static const apr_getopt_option_t svnrdump__options[] =
                        "separately classified certificate errors).")},
     {"file",          'F', 1,
                       N_("read/write file ARG instead of stdin/stdout")},
+    {"verbose",       'v', 0,
+                      N_("print subcommand descriptions")},
     {0, 0, 0, 0}
   };
 
@@ -194,6 +196,7 @@ typedef struct opt_baton_t {
   svn_boolean_t quiet;
   svn_boolean_t incremental;
   apr_hash_t *skip_revprops;
+  svn_boolean_t verbose;
 } opt_baton_t;
 
 /* Print dumpstream-formatted information about REVISION.
@@ -671,6 +674,8 @@ help_cmd(apr_getopt_t *os,
          void *baton,
          apr_pool_t *pool)
 {
+  opt_baton_t *opt_baton = baton;
+
   const char *header =
     _("general usage: svnrdump SUBCOMMAND URL [-r LOWER[:UPPER]]\n"
       "Subversion remote repository dump and load tool.\n"
@@ -679,7 +684,9 @@ help_cmd(apr_getopt_t *os,
       "\n"
       "Available subcommands:\n");
 
-  return svn_opt_print_help6(os, "svnrdump", FALSE, FALSE, FALSE, NULL,
+  return svn_opt_print_help6(os, "svnrdump", FALSE, FALSE,
+                             opt_baton ? opt_baton->verbose : FALSE,
+                             NULL,
                              header, svnrdump__cmd_table, svnrdump__options,
                              NULL, NULL, pool);
 }
@@ -930,6 +937,9 @@ sub_main(int *exit_code,
           break;
         case 'F':
           opt_baton->dumpfile = apr_pstrdup(pool, opt_arg);
+          break;
+        case 'v':
+          opt_baton->verbose = TRUE;
           break;
         }
     }

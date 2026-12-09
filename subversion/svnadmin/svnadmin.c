@@ -302,6 +302,9 @@ static const apr_getopt_option_t options_table[] =
     {"show-item", svnadmin__show_item, 1,
      N_("print only the item identified by ARG")},
 
+    {"verbose", 'v', 0,
+     N_("print subcommand descriptions")},
+
     {NULL}
   };
 
@@ -430,7 +433,7 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
     subcommand_help, {"?", "h"}, {N_(
     "usage: svnadmin help [SUBCOMMAND...]\n"
    )},
-   {0} },
+   {'v'} },
 
   {"hotcopy", "Make a hot copy of a repository.",
     subcommand_hotcopy, {0}, {N_(
@@ -717,6 +720,7 @@ struct svnadmin_opt_state
   apr_array_header_t *include;                      /* --include */
   svn_boolean_t glob;                               /* --pattern */
   const char *show_item;                            /* --show-item */
+  svn_boolean_t verbose;                            /* --verbose */
 
   const char *config_dir;    /* Overriding Configuration Directory */
 };
@@ -1676,7 +1680,7 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
   SVN_ERR(svn_opt_print_help6(os, "svnadmin",
                               opt_state ? opt_state->version : FALSE,
                               opt_state ? opt_state->quiet : FALSE,
-                              /*###opt_state ? opt_state->verbose :*/ FALSE,
+                              opt_state ? opt_state->verbose : FALSE,
                               version_footer->data,
                               header, cmd_table, options_table, NULL, NULL,
                               pool));
@@ -3431,6 +3435,9 @@ sub_main(int *exit_code,
         break;
       case svnadmin__show_item:
         opt_state.show_item = apr_pstrdup(pool, utf8_opt_arg);
+        break;
+      case 'v':
+        opt_state.verbose = TRUE;
         break;
       default:
         {

@@ -736,7 +736,9 @@ svn_cl__cmd_table_main[] =
      "usage: help [SUBCOMMAND...]\n"
     )},
     {'v'},
-    {{'v', N_("also show experimental subcommands and options")}} },
+    {{'v', N_("print subcommand descriptions and also show\n"
+              "                             "
+              "experimental subcommands and options")}} },
   /* This command is also invoked if we see option "--help", "-h" or "-?". */
 
   { "import", "Commit an unversioned file or tree into the repository.",

@@ -266,7 +266,10 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
     subcommand_help, {"?", "h"}, {N_(
       "usage: svnlook help [SUBCOMMAND...]\n"
    )},
-   {0} },
+   {'v'},
+   {{'v', N_("print subcommand descriptions and also show\n"
+             "                             "
+             "experimental subcommands and options")}} },
 
   {"history", "Print information about the history of a path.",
     subcommand_history, {0}, {N_(

@@ -217,9 +217,10 @@ print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
 {
   svn_boolean_t first_time;
   apr_size_t i;
+  svn_stringbuf_t *header = svn_stringbuf_create_empty(pool);
 
   /* Print the canonical command name. */
-  SVN_ERR(svn_cmdline_fputs(cmd->name, stream, pool));
+  svn_stringbuf_appendcstr(header, cmd->name);
 
   /* Print the list of aliases. */
   first_time = TRUE;
@@ -229,17 +230,31 @@ print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
         break;
 
       if (first_time) {
-        SVN_ERR(svn_cmdline_fputs(" (", stream, pool));
+        svn_stringbuf_appendcstr(header, " (");
         first_time = FALSE;
       }
       else
-        SVN_ERR(svn_cmdline_fputs(", ", stream, pool));
+        svn_stringbuf_appendcstr(header, ", ");
 
-      SVN_ERR(svn_cmdline_fputs(cmd->aliases[i], stream, pool));
+      svn_stringbuf_appendcstr(header, cmd->aliases[i]);
     }
 
   if (! first_time)
-    SVN_ERR(svn_cmdline_fputs(")", stream, pool));
+      svn_stringbuf_appendcstr(header, ")");
+
+  /* Only print short description in subcommand help ('svn info --help') or
+   * with '--verbose' flag ('svn --help --verbose'). */
+  if (cmd->short_desc && (help || verbose))
+    {
+      /* Indent only for general help table ('svn --help'). */
+      if (! help && header->len < 20)
+        svn_stringbuf_appendfill(header, ' ', 20 - header->len);
+
+      svn_stringbuf_appendcstr(header, ": ");
+      svn_stringbuf_appendcstr(header, cmd->short_desc);
+    }
+
+  SVN_ERR(svn_cmdline_fputs(header->data, stream, pool));
 
   if (help)
     {
@@ -249,7 +264,7 @@ print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
       svn_boolean_t have_experimental = FALSE;
 
       if (cmd->short_desc)
-        SVN_ERR(svn_cmdline_fprintf(stream, pool, ": %s\n", cmd->short_desc));
+        SVN_ERR(svn_cmdline_fprintf(stream, pool, "\n"));
       else
         SVN_ERR(svn_cmdline_fprintf(stream, pool, ": "));
 
@@ -338,6 +353,7 @@ print_generic_help_body3(const char *header,
                          const apr_getopt_option_t *opt_table,
                          const char *footer,
                          svn_boolean_t with_experimental,
+                         svn_boolean_t verbose,
                          apr_pool_t *pool, FILE *stream)
 {
   svn_boolean_t have_experimental = FALSE;
@@ -359,7 +375,7 @@ print_generic_help_body3(const char *header,
         }
       SVN_ERR(svn_cmdline_fputs("   ", stream, pool));
       SVN_ERR(print_command_info3(cmd_table + i, opt_table,
-                                  NULL, FALSE, FALSE,
+                                  NULL, FALSE, verbose,
                                   pool, stream));
       SVN_ERR(svn_cmdline_fputs("\n", stream, pool));
     }
@@ -382,12 +398,13 @@ print_generic_help(const char *header,
                    const apr_getopt_option_t *opt_table,
                    const char *footer,
                    svn_boolean_t with_experimental,
+                   svn_boolean_t verbose,
                    apr_pool_t *pool, FILE *stream)
 {
   svn_error_t *err;
 
   err = print_generic_help_body3(header, cmd_table, opt_table, footer,
-                                 with_experimental,
+                                 with_experimental, verbose,
                                  pool, stream);
 
   /* Issue #3014:
@@ -410,7 +427,7 @@ svn_opt_print_generic_help4(const char *header,
                             apr_pool_t *pool, FILE *stream)
 {
   print_generic_help(header, cmd_table, opt_table, footer,
-                     TRUE, pool, stream);
+                     TRUE, FALSE, pool, stream);
 }
 
 
@@ -584,7 +601,7 @@ svn_opt_print_help6(apr_getopt_t *os,
     }
   else if (os && !targets->nelts)            /* `-h', `--help', or `help' */
     print_generic_help(header, cmd_table, option_table, footer,
-                       verbose,
+                       verbose, verbose,
                        pool, stdout);
   else                                       /* unknown option or cmd */
     SVN_ERR(svn_cmdline_fprintf(stderr, pool,
