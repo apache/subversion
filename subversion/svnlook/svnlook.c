@@ -232,7 +232,7 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
       )},
    {'r', 't', svnlook__copy_info} },
 
-  {"date", "Print the datestamp.\n", subcommand_date, {0}, {N_(
+  {"date", "Print the datestamp.", subcommand_date, {0}, {N_(
       "usage: svnlook date REPOS_PATH\n"
    )},
    {'r', 't'} },
@@ -329,12 +329,12 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
    )},
    {'r', 't', 'N', svnlook__show_ids, svnlook__full_paths, 'M'} },
 
-  {"uuid", "Print the repository's UUID.\n", subcommand_uuid, {0}, {N_(
+  {"uuid", "Print the repository's UUID.", subcommand_uuid, {0}, {N_(
       "usage: svnlook uuid REPOS_PATH\n"
    )},
    {0} },
 
-  {"youngest", "Print the youngest revision number.\n",
+  {"youngest", "Print the youngest revision number.",
     subcommand_youngest, {0}, {N_(
       "usage: svnlook youngest REPOS_PATH\n"
    )},
