@@ -544,7 +544,7 @@ if(SVN_ENABLE_NLS)
   else()
     add_private_config_definition(
       "Defined to be the path to the installed locale dirs"
-      "SVN_LOCALE_DIR" "\"${CMAKE_INSTALL_FULL_LOCALE_DIR}\""
+      "SVN_LOCALE_DIR" "\"${CMAKE_INSTALL_FULL_LOCALEDIR}\""
     )
   endif()
 
