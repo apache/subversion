@@ -154,24 +154,41 @@ if (SVN_ENABLE_SVNXX OR SVN_ENABLE_AUTH_KWALLET OR SVN_ENABLE_JAVAHL)
   enable_language(CXX)
 endif()
 
-set(PRIVATE_CONFIG_DEFINITIONS "")
+set(PRIVATE_CONFIG_DEFINITIONS_LIST "")
 
 macro(add_private_config_definition comment name value)
-  string(APPEND PRIVATE_CONFIG_DEFINITIONS
-    "\n"
-    "/* ${comment} */\n"
-  )
-
-  if("${value}" STREQUAL "")
-    string(APPEND PRIVATE_CONFIG_DEFINITIONS
-      "#define ${name}\n"
-    )
-  else()
-    string(APPEND PRIVATE_CONFIG_DEFINITIONS
-      "#define ${name} ${value}\n"
-    )
-  endif()
+  list(APPEND PRIVATE_CONFIG_DEFINITIONS_LIST "${name}|${value}|${comment}")
 endmacro()
+
+function(write_private_config input output)
+  list(SORT PRIVATE_CONFIG_DEFINITIONS_LIST)
+
+  set(PRIVATE_CONFIG_DEFINITIONS "")
+
+  foreach(config_directive IN LISTS PRIVATE_CONFIG_DEFINITIONS_LIST)
+    string(REPLACE "|" ";" config_directive_list ${config_directive})
+    list(GET config_directive_list 0 name)
+    list(GET config_directive_list 1 value)
+    list(GET config_directive_list 2 comment)
+
+    string(APPEND PRIVATE_CONFIG_DEFINITIONS
+      "\n"
+      "/* ${comment} */\n"
+    )
+
+    if("${value}" STREQUAL "")
+      string(APPEND PRIVATE_CONFIG_DEFINITIONS
+        "#define ${name}\n"
+      )
+    else()
+      string(APPEND PRIVATE_CONFIG_DEFINITIONS
+        "#define ${name} ${value}\n"
+      )
+    endif()
+  endforeach()
+
+  configure_file("${input}" "${output}")
+endfunction()
 
 if (SVN_ENABLE_RA_LOCAL)
   add_private_config_definition(
@@ -1474,7 +1491,7 @@ endif()
 string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}-${CMAKE_HOST_SYSTEM_NAME}" SVN_BUILD_HOST)
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_SYSTEM_NAME}" SVN_BUILD_TARGET)
 
-configure_file(
+write_private_config(
   "${CMAKE_CURRENT_SOURCE_DIR}/subversion/svn_private_config.hc"
   "${CMAKE_CURRENT_BINARY_DIR}/svn_private_config.h"
 )
