@@ -1276,7 +1276,7 @@ macro(autocheck_symbol_exists SYMBOL FILE VARIABLE)
 
   if(${VARIABLE})
     add_private_config_definition(
-      "Define to 1 if you have the `${SYMBOL}' function."
+      "Define to 1 if you have the '${SYMBOL}' function."
       "${VARIABLE}" "1"
     )
   endif()
