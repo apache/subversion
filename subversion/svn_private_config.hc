@@ -26,8 +26,8 @@
 
 
 
-#ifndef SVN_PRIVATE_CONFIG_HW
-#define SVN_PRIVATE_CONFIG_HW
+#ifndef SVN_PRIVATE_CONFIG_H
+#define SVN_PRIVATE_CONFIG_H
 
 
 /* Path separator for local filesystem */
@@ -50,4 +50,4 @@
 
 #include "private/svn_private.h"
 
-#endif /* SVN_PRIVATE_CONFIG_HW */
+#endif /* SVN_PRIVATE_CONFIG_H */
