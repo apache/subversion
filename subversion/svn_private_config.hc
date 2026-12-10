@@ -30,9 +30,6 @@
 #define SVN_PRIVATE_CONFIG_H
 
 @PRIVATE_CONFIG_DEFINITIONS@
-/* Defined to be the path to the installed binaries */
-#define SVN_BINDIR "/usr/local/bin"
-
 
 #include "private/svn_private.h"
 

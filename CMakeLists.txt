@@ -1523,6 +1523,12 @@ add_private_config_definition(
   "SVN_NULL_DEVICE_NAME" "\"${SVN_NULL_DEVICE_NAME}\""
 )
 
+set(SVN_BINDIR "/usr/local/bin")
+add_private_config_definition(
+  "Defined to be the path to the installed binaries"
+  "SVN_BINDIR" "\"${SVN_BINDIR}\""
+)
+
 string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}-${CMAKE_HOST_SYSTEM_NAME}" SVN_BUILD_HOST)
 add_private_config_definition(
   "Defined to the name of the build system"
