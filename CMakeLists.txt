@@ -156,9 +156,11 @@ endif()
 
 set(PRIVATE_CONFIG_DEFINITIONS_LIST "")
 
-macro(add_private_config_definition comment name value)
+function(add_private_config_definition comment name value)
   list(APPEND PRIVATE_CONFIG_DEFINITIONS_LIST "${name}|${value}|${comment}")
-endmacro()
+
+  set(PRIVATE_CONFIG_DEFINITIONS_LIST ${PRIVATE_CONFIG_DEFINITIONS_LIST} PARENT_SCOPE)
+endfunction()
 
 function(write_private_config input output)
   list(SORT PRIVATE_CONFIG_DEFINITIONS_LIST)
@@ -181,8 +183,11 @@ function(write_private_config input output)
         "#define ${name}\n"
       )
     else()
+      string(REPLACE "\\" "\\\\" escaped_value ${value}) 
+      string(REPLACE "\n" "\\n" escaped_value ${escaped_value}) 
+      string(REPLACE "\t" "\\t" escaped_value ${escaped_value}) 
       string(APPEND PRIVATE_CONFIG_DEFINITIONS
-        "#define ${name} ${value}\n"
+        "#define ${name} ${escaped_value}\n"
       )
     endif()
   endforeach()
@@ -1497,6 +1502,16 @@ if(SVN_USE_WIN32_CRASHHANDLER)
     "SVN_WIN32_CRASHREPORT_EMAIL=\"users@subversion.apache.org\""
   )
 endif()
+
+if (WIN32)
+  set(SVN_PATH_LOCAL_SEPARATOR "\\")
+else()
+  set(SVN_PATH_LOCAL_SEPARATOR "/")
+endif()
+add_private_config_definition(
+  "Defined to be the path separator used on your local filesystem"
+  "SVN_PATH_LOCAL_SEPARATOR" "'${SVN_PATH_LOCAL_SEPARATOR}'"
+)
 
 string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}-${CMAKE_HOST_SYSTEM_NAME}" SVN_BUILD_HOST)
 add_private_config_definition(
