@@ -533,7 +533,12 @@ if(SVN_ENABLE_NLS)
     "ENABLE_NLS" "1"
   )
 
-  if (NOT WIN32)
+  if (WIN32)
+    add_private_config_definition(
+      "Path to locale files relative to bindir"
+      "SVN_LOCALE_RELATIVE_PATH" "\"../share/locale\""
+    )
+  else()
     add_private_config_definition(
       "Defined to be the path to the installed locale dirs"
       "SVN_LOCALE_DIR" "\"${CMAKE_INSTALL_PREFIX}/share/locale\""

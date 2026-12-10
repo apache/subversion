@@ -63,7 +63,6 @@
 #define U_(x) x
 
 #ifdef ENABLE_NLS
-# define SVN_LOCALE_RELATIVE_PATH "../share/locale"
 # include <locale.h>
 # include <libintl.h>
 # define _(x) dgettext(PACKAGE_NAME, x)
