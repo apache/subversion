@@ -249,6 +249,16 @@ add_private_config_definition(
 )
 
 add_private_config_definition(
+  "The fs type to use by default"
+  "DEFAULT_FS_TYPE" "\"fsfs\""
+)
+
+add_private_config_definition(
+  "The http library to use by default"
+  "DEFAULT_HTTP_LIBRARY" "\"serf\""
+)
+
+add_private_config_definition(
   "Shared library file name suffix format"
   "SVN_DSO_SUFFIX_FMT" "\"%d${CMAKE_SHARED_LIBRARY_SUFFIX}\""
 )

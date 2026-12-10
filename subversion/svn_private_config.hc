@@ -48,13 +48,6 @@
 #define SVN_BINDIR "/usr/local/bin"
 
 
-
-/* The default FS back-end type */
-#define DEFAULT_FS_TYPE "fsfs"
-
-/* The default HTTP library to use */
-#define DEFAULT_HTTP_LIBRARY "serf"
-
 #include "private/svn_private.h"
 
 #endif /* SVN_PRIVATE_CONFIG_HW */
