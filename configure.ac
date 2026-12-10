@@ -819,53 +819,7 @@ fi
 AC_SUBST(SVN_INTL_LIBS)
 
 AH_BOTTOM([
-/* Indicate to translators that string X should be translated.  Do not look
-   up the translation at run time; just expand to X.  This macro is suitable
-   for use where a constant string is required at compile time. */
-#define N_(x) x
-/* Indicate to translators that we have decided the string X should not be
-   translated.  Expand to X. */
-#define U_(x) x
-#ifdef ENABLE_NLS
-#include <locale.h>
-#include <libintl.h>
-/* Indicate to translators that string X should be translated.  At run time,
-   look up and return the translation of X. */
-#define _(x) dgettext(PACKAGE_NAME, x)
-/* Indicate to translators that strings X1 and X2 are singular and plural
-   forms of the same message, and should be translated.  At run time, return
-   an appropriate translation depending on the number N. */
-#define Q_(x1, x2, n) dngettext(PACKAGE_NAME, x1, x2, n)
-#else
-#define _(x) (x)
-#define Q_(x1, x2, n) (((n) == 1) ? x1 : x2)
-#define gettext(x) (x)
-#define dgettext(domain, x) (x)
-#endif
-
-/* compiler hints */
-#if defined(__GNUC__) && (__GNUC__ >= 3)
-# define SVN__PREDICT_FALSE(x) (__builtin_expect(x, 0))
-# define SVN__PREDICT_TRUE(x) (__builtin_expect(!!(x), 1))
-#else
-# define SVN__PREDICT_FALSE(x) (x)
-# define SVN__PREDICT_TRUE(x) (x)
-#endif
-
-#if defined(SVN_DEBUG)
-# define SVN__FORCE_INLINE
-# define SVN__PREVENT_INLINE
-#elif defined(__GNUC__)
-# define SVN__FORCE_INLINE APR_INLINE __attribute__ ((always_inline))
-# define SVN__PREVENT_INLINE __attribute__ ((noinline))
-#else
-# define SVN__FORCE_INLINE APR_INLINE
-# define SVN__PREVENT_INLINE
-#endif
-
-/* Macro used to specify that a variable is intentionally left unused.
-   Suppresses compiler warnings about the variable being unused.  */
-#define SVN_UNUSED(v) ( (void)(v) )
+#include "private/svn_private.h"
 ])
 
 dnl Used to simulate makefile conditionals.
