@@ -534,14 +534,17 @@ if(SVN_ENABLE_NLS)
   )
 
   if (WIN32)
+    cmake_path(RELATIVE_PATH CMAKE_INSTALL_LOCALEDIR
+               BASE_DIRECTORY ${CMAKE_INSTALL_BINDIR}
+               OUTPUT_VARIABLE svn_locale_relative_path)
     add_private_config_definition(
       "Path to locale files relative to bindir"
-      "SVN_LOCALE_RELATIVE_PATH" "\"../share/locale\""
+      "SVN_LOCALE_RELATIVE_PATH" "\"${svn_locale_relative_path}\""
     )
   else()
     add_private_config_definition(
       "Defined to be the path to the installed locale dirs"
-      "SVN_LOCALE_DIR" "\"${CMAKE_INSTALL_PREFIX}/share/locale\""
+      "SVN_LOCALE_DIR" "\"${CMAKE_INSTALL_FULL_LOCALE_DIR}\""
     )
   endif()
 
@@ -563,7 +566,7 @@ if(SVN_ENABLE_NLS)
     list(APPEND SVN_MO_FILES ${mo_file})
     install(
       FILES "${mo_file}"
-      DESTINATION "share/locale/${lang}/LC_MESSAGES"
+      DESTINATION "${CMAKE_INSTALL_LOCALEDIR}/${lang}/LC_MESSAGES"
       RENAME "subversion.mo"
     )
   endforeach()
