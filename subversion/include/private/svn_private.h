@@ -74,6 +74,6 @@
 
 /* Macro used to specify that a variable is intentionally left unused.
    Suppresses compiler warnings about the variable being unused.  */
-#define SVN_UNUSED(v) ((void)(v))
+#define SVN__UNUSED(v) ((void)(v))
 
 #endif /* SVN_PRIVATE_H */

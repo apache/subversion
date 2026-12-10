@@ -520,7 +520,7 @@ alter_symlink_cb(void *baton,
 {
   struct edit_baton *eb = baton;
 
-  SVN_UNUSED(eb);
+  SVN__UNUSED(eb);
   SVN__NOT_IMPLEMENTED();
 }
 

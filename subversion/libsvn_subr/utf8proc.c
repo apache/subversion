@@ -59,20 +59,20 @@ svn_utf__utf8proc_runtime_version(void)
 {
 #ifdef UTF8PROC_STATIC
   /* Unused static function warning removal hack. */
-  SVN_UNUSED(utf8proc_category_string);
-  SVN_UNUSED(utf8proc_charwidth_ambiguous);
-  SVN_UNUSED(utf8proc_grapheme_break);
-  SVN_UNUSED(utf8proc_islower);
-  SVN_UNUSED(utf8proc_isupper);
-  SVN_UNUSED(utf8proc_tolower);
-  SVN_UNUSED(utf8proc_totitle);
-  SVN_UNUSED(utf8proc_toupper);
-  SVN_UNUSED(utf8proc_unicode_version);
-  SVN_UNUSED(utf8proc_NFC);
-  SVN_UNUSED(utf8proc_NFD);
-  SVN_UNUSED(utf8proc_NFKC);
-  SVN_UNUSED(utf8proc_NFKC_Casefold);
-  SVN_UNUSED(utf8proc_NFKD);
+  SVN__UNUSED(utf8proc_category_string);
+  SVN__UNUSED(utf8proc_charwidth_ambiguous);
+  SVN__UNUSED(utf8proc_grapheme_break);
+  SVN__UNUSED(utf8proc_islower);
+  SVN__UNUSED(utf8proc_isupper);
+  SVN__UNUSED(utf8proc_tolower);
+  SVN__UNUSED(utf8proc_totitle);
+  SVN__UNUSED(utf8proc_toupper);
+  SVN__UNUSED(utf8proc_unicode_version);
+  SVN__UNUSED(utf8proc_NFC);
+  SVN__UNUSED(utf8proc_NFD);
+  SVN__UNUSED(utf8proc_NFKC);
+  SVN__UNUSED(utf8proc_NFKC_Casefold);
+  SVN__UNUSED(utf8proc_NFKD);
 #endif
 
   return utf8proc_version();

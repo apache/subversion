@@ -233,8 +233,8 @@ handle_parser_warning(void *baton,
                       apr_pool_t *scratch_pool)
 {
   svn_handle_warning2(stderr, err, SVNAUTHZ_ERR_PREFIX);
-  SVN_UNUSED(baton);
-  SVN_UNUSED(scratch_pool);
+  SVN__UNUSED(baton);
+  SVN__UNUSED(scratch_pool);
 }
 
 

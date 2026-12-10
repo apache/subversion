@@ -1744,7 +1744,7 @@ svn_relpath_canonicalize_safe(const char **canonical_relpath,
           relpath, result);
     }
 
-  SVN_UNUSED(scratch_pool);
+  SVN__UNUSED(scratch_pool);
   *canonical_relpath = result;
   return SVN_NO_ERROR;
 }

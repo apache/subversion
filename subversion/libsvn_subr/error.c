@@ -150,7 +150,7 @@ svn_error__locate(const char *file, long line)
 static apr_status_t err_abort(void *data)
 {
   svn_error_t *err = data;  /* For easy viewing in a debugger */
-  SVN_UNUSED(err);
+  SVN__UNUSED(err);
 
   if (!getenv("SVN_DBG_NO_ABORT_ON_ERROR_LEAK"))
     abort();
