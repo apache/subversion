@@ -1523,7 +1523,11 @@ add_private_config_definition(
   "SVN_NULL_DEVICE_NAME" "\"${SVN_NULL_DEVICE_NAME}\""
 )
 
-set(SVN_BINDIR "/usr/local/bin")
+if (WIN32)
+  set(SVN_BINDIR "/usr/local/bin")
+else()
+  set(SVN_BINDIR ${CMAKE_INSTALL_FULL_BINDIR})
+endif()
 add_private_config_definition(
   "Defined to be the path to the installed binaries"
   "SVN_BINDIR" "\"${SVN_BINDIR}\""
