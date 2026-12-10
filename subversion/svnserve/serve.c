@@ -51,6 +51,7 @@
 #include "svn_mergeinfo.h"
 #include "svn_user.h"
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_log.h"
 #include "private/svn_mergeinfo_private.h"
 #include "private/svn_ra_svn_private.h"

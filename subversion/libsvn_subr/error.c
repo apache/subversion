@@ -42,6 +42,7 @@
 #include "svn_pools.h"
 #include "svn_utf.h"
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_error_private.h"
 #include "svn_private_config.h"
 

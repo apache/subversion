@@ -21,6 +21,7 @@
  * ====================================================================
  */
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_subr_private.h"
 
 #include "svn_private_config.h"

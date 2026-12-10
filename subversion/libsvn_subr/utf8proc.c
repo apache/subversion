@@ -26,6 +26,7 @@
 #include <apr_fnmatch.h>
 
 #include "svn_utf.h"
+#include "private/svn_compiler_hints.h"
 #include "private/svn_string_private.h"
 #include "private/svn_utf_private.h"
 #include "svn_private_config.h"

@@ -35,6 +35,7 @@
 #include "svn_private_config.h"
 #include "private/svn_dep_compat.h"
 #include "private/svn_atomic.h"
+#include "private/svn_compiler_hints.h"
 #include "private/svn_skel.h"
 #include "private/svn_token.h"
 #ifdef WIN32
