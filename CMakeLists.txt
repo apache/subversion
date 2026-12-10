@@ -1513,6 +1513,16 @@ add_private_config_definition(
   "SVN_PATH_LOCAL_SEPARATOR" "'${SVN_PATH_LOCAL_SEPARATOR}'"
 )
 
+if (WIN32)
+  set(SVN_NULL_DEVICE_NAME "nul")
+else()
+  set(SVN_NULL_DEVICE_NAME "/dev/null")
+endif()
+add_private_config_definition(
+  "Defined to be the null device for the system"
+  "SVN_NULL_DEVICE_NAME" "\"${SVN_NULL_DEVICE_NAME}\""
+)
+
 string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}-${CMAKE_HOST_SYSTEM_NAME}" SVN_BUILD_HOST)
 add_private_config_definition(
   "Defined to the name of the build system"

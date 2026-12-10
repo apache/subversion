@@ -29,13 +29,6 @@
 #ifndef SVN_PRIVATE_CONFIG_H
 #define SVN_PRIVATE_CONFIG_H
 
-
-/* Name of system's null device */
-#ifdef WIN32
-# define SVN_NULL_DEVICE_NAME "nul"
-#else
-# define SVN_NULL_DEVICE_NAME "/dev/null"
-#endif
 @PRIVATE_CONFIG_DEFINITIONS@
 /* Defined to be the path to the installed binaries */
 #define SVN_BINDIR "/usr/local/bin"
