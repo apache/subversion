@@ -1273,6 +1273,12 @@ set(CMAKE_REQUIRED_LIBRARIES external-zlib)
 autocheck_symbol_exists("adler32_z" "zlib.h" SVN_ZLIB_HAS_ADLER32_Z)
 unset(CMAKE_REQUIRED_LIBRARIES)
 
+if (SVN_ENABLE_NLS)
+  set(CMAKE_REQUIRED_LIBRARIES external-intl)
+  autocheck_symbol_exists("bind_textdomain_codeset" "libintl.h" HAVE_BIND_TEXTDOMAIN_CODESET)
+  unset(CMAKE_REQUIRED_LIBRARIES)
+endif()
+
 include_directories("${CMAKE_CURRENT_BINARY_DIR}")
 
 file(GLOB public_headers "subversion/include/*.h")
