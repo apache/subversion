@@ -30,9 +30,6 @@
 #define SVN_PRIVATE_CONFIG_HW
 
 
-#define SVN_BUILD_HOST "@SVN_BUILD_HOST@"
-#define SVN_BUILD_TARGET "@SVN_BUILD_TARGET@"
-
 /* Path separator for local filesystem */
 #ifdef WIN32
 # define SVN_PATH_LOCAL_SEPARATOR '\\'

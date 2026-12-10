@@ -1489,7 +1489,16 @@ if(SVN_USE_WIN32_CRASHHANDLER)
 endif()
 
 string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}-${CMAKE_HOST_SYSTEM_NAME}" SVN_BUILD_HOST)
+add_private_config_definition(
+  "Defined to the name of the build system"
+  "SVN_BUILD_HOST" "\"${SVN_BUILD_HOST}\""
+)
+
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_SYSTEM_NAME}" SVN_BUILD_TARGET)
+add_private_config_definition(
+  "Defined to the name of the build target"
+  "SVN_BUILD_TARGET" "\"${SVN_BUILD_TARGET}\""
+)
 
 write_private_config(
   "${CMAKE_CURRENT_SOURCE_DIR}/subversion/svn_private_config.hc"
