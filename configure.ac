@@ -813,8 +813,15 @@ fi
 
 AC_SUBST(SVN_INTL_LIBS)
 
+AH_TOP([
+#ifndef SVN_PRIVATE_CONFIG_H
+#define SVN_PRIVATE_CONFIG_H
+])
+
 AH_BOTTOM([
 #include "private/svn_private.h"
+
+#endif /* SVN_PRIVATE_CONFIG_H */
 ])
 
 dnl Used to simulate makefile conditionals.
