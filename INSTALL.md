@@ -400,46 +400,31 @@ tools.
 > commands described in [Building from a Working Copy][working-copy] before
 > installing the following.
 
-### Apache Portable Runtime and APR-util
+### Apache Portable Runtime (APR)
 *(REQUIRED)*
 
-Whenever you want to build any part of Subversion, you need the Apache Portable
-Runtime (APR) and the APR Utility (APR-util) libraries.
-
-The Apache Portable Runtime (APR) library provides an abstraction of
-operating-system level services such as file and network I/O, memory management,
-and so on.  It also provides convenience routines for things like hashtables,
-checksums, and argument processing.  While it was originally developed for the
-Apache HTTP server, APR is a standalone library used by Subversion and other
-products.  It is a critical dependency for all of Subversion; it's the layer
-that allows Subversion clients and servers to run on different operating
+The Apache Portable Runtime (APR) library provides a consistent common
+interface to operating-system level services such as file and network I/O and
+memory management.  It is a critical dependency for all of Subversion; it's the
+layer that allows Subversion clients and servers to run on different operating
 systems.
 
-If you do not have a pre-installed APR and APR-util, you will need to get these
-yourself:
+If you do not have a pre-installed APR, you will need to get it yourself:
 
 https://apr.apache.org/download.cgi
 
-On Unix systems, if you already have the APR libraries compiled and do not wish
-to regenerate them from source code, then Subversion needs to be able to find
-them.
-
-There are a couple of options to `./configure` that tell it where to look for
-the APR and APR-util libraries.  By default it will try to locate the libraries
-using `apr-config` and `apu-config` scripts.  These scripts provide all the
-relevant information for the APR and APR-util installations.
+On Unix systems, if you already have APR compiled and do not wish to rebuild it
+from source code, then Subversion needs to be able to find it.  By default,
+`./configure` will try to locate APR using the `apr-config` script.  The script
+provides all the relevant information for the APR installation.
 
 If you want to specify the location of the APR library, you can use the
 `--with-apr=` option of `./configure`.  It should be able to find
 the `apr-config` script in the standard location under that directory
 (e.g. `${prefix}/bin`).
 
-Similarly, you can specify the location of APR-util using the
-`--with-apr-util=` option to `./configure`.  It will look for the
-`apu-config` script relative to that directory.
-
 For example, if you want to use the APR libraries you built with the Apache
-httpd server, you could run:
+HTTP Server, you could run:
 
     $ ./configure --with-apr=/usr/local/apache2 \
       --with-apr-util=/usr/local/apache2  ...
@@ -456,6 +441,27 @@ Notes on Windows platforms:
   that the `.dsp` files get carriage-returns at the ends of their lines.
   Otherwise, Visual Studio will complain that it doesn't recognize the `.dsp`
   files.
+
+### Apache Portable Runtime Utility (APR-util)
+*(REQUIRED)*
+
+APR-util is a companion library to APR.  It provides additional utility
+functions.
+
+If you do not have a pre-installed APR-util, you will need to get it
+yourself:
+
+https://apr.apache.org/download.cgi
+
+On Unix systems, if you already have APR-util compiled and do not wish to
+rebuild it from source code, then Subversion needs to be able to find it.  By
+default, `./configure` will try to locate APR-util using the `apu-config`
+script.  The script provides all the relevant information for the APR-util
+installation.
+
+You can specify the location of APR-util using the
+`--with-apr-util=` option to `./configure`.  It will look for the
+`apu-config` script relative to that directory.
 
 ### Expat
 *(REQUIRED)*
