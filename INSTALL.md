@@ -328,7 +328,7 @@ Tests can be started with either of the following commands:
 For either command, the usual `-j` argument can be used to have `make` run
 several tests concurrently.
 
-The following list are options commonly used:
+The following options are commonly used:
 
 - Run `n` python based command line tests concurrently:
 
