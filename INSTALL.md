@@ -317,7 +317,7 @@ Tests can be started with either of the following commands:
 
   `make davautocheck [options]`
 
-- Run the test suite using a `svnserve://` repository on the local machine:
+- Run the test suite using a `svn://` (svnserve) repository on the local machine:
 
   `make svnserveautocheck [options]`
 
