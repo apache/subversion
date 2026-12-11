@@ -28,6 +28,7 @@
 #include "svn_path.h"
 
 #include "svn_private_config.h"
+#include "private/svn_compiler_hints.h"
 #include "private/svn_cache.h"
 #include "private/svn_dep_compat.h"
 
