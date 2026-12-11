@@ -162,10 +162,15 @@ function(add_private_config_definition comment name value)
   set(PRIVATE_CONFIG_DEFINITIONS_LIST ${PRIVATE_CONFIG_DEFINITIONS_LIST} PARENT_SCOPE)
 endfunction()
 
-function(write_private_config input output)
+function(write_private_config output)
   list(SORT PRIVATE_CONFIG_DEFINITIONS_LIST)
 
   set(PRIVATE_CONFIG_DEFINITIONS "")
+
+  string(APPEND PRIVATE_CONFIG_DEFINITIONS
+    "#ifndef SVN_PRIVATE_CONFIG_H\n"
+    "#define SVN_PRIVATE_CONFIG_H\n"
+    "\n")
 
   foreach(config_directive IN LISTS PRIVATE_CONFIG_DEFINITIONS_LIST)
     string(REPLACE "|" ";" config_directive_list ${config_directive})
@@ -174,7 +179,6 @@ function(write_private_config input output)
     list(GET config_directive_list 2 comment)
 
     string(APPEND PRIVATE_CONFIG_DEFINITIONS
-      "\n"
       "/* ${comment} */\n"
     )
 
@@ -190,9 +194,21 @@ function(write_private_config input output)
         "#define ${name} ${escaped_value}\n"
       )
     endif()
+
+    string(APPEND PRIVATE_CONFIG_DEFINITIONS
+      "\n"
+    )
   endforeach()
 
-  configure_file("${input}" "${output}")
+  string(APPEND PRIVATE_CONFIG_DEFINITIONS
+    "#include \"private/svn_private.h\"\n"
+    "\n"
+    "#endif /* SVN_PRIVATE_CONFIG_H */\n")
+
+  file(CONFIGURE
+    OUTPUT ${output}
+    CONTENT "@PRIVATE_CONFIG_DEFINITIONS@"
+    @ONLY)
 endfunction()
 
 if (SVN_ENABLE_RA_LOCAL)
@@ -1545,10 +1561,7 @@ add_private_config_definition(
   "SVN_BUILD_TARGET" "\"${SVN_BUILD_TARGET}\""
 )
 
-write_private_config(
-  "${CMAKE_CURRENT_SOURCE_DIR}/subversion/svn_private_config.hc"
-  "${CMAKE_CURRENT_BINARY_DIR}/svn_private_config.h"
-)
+write_private_config("${CMAKE_CURRENT_BINARY_DIR}/svn_private_config.h")
 
 message(STATUS "Configuration summary:")
 message(STATUS "  Version ......................... : ${SVN_VERSION}")
