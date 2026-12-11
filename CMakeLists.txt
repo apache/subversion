@@ -279,9 +279,17 @@ add_private_config_definition(
   "DEFAULT_HTTP_LIBRARY" "\"serf\""
 )
 
+if (WIN32)
+  set(SVN_DSO_SUFFIX_FMT "%d${CMAKE_SHARED_LIBRARY_SUFFIX}")
+elseif (APPLE)
+  set(SVN_DSO_SUFFIX_FMT "%d.%d${CMAKE_SHARED_LIBRARY_SUFFIX}")
+else()
+  set(SVN_DSO_SUFFIX_FMT "%d${CMAKE_SHARED_LIBRARY_SUFFIX}.%d")
+endif()
+
 add_private_config_definition(
   "Shared library file name suffix format"
-  "SVN_DSO_SUFFIX_FMT" "\"%d${CMAKE_SHARED_LIBRARY_SUFFIX}\""
+  "SVN_DSO_SUFFIX_FMT" "\"${SVN_DSO_SUFFIX_FMT}\""
 )
 add_private_config_definition(
   "Subversion library major version"
