@@ -263,16 +263,18 @@ svn_xml_parse(svn_xml_parser_t *svn_parser,
   /* If expat choked internally, return its error. */
   if (! success)
     {
+      apr_uint64_t line;
+
       /* Line num is "int" in Expat v1, "long" in v2; hide the difference. */
 #if XML_VERSION_AT_LEAST(2, 9, 0)
-      uint64_t line = XML_GetCurrentLineNumber64(svn_parser->parser);
+      line = XML_GetCurrentLineNumber64(svn_parser->parser);
 #else
-      long line = XML_GetCurrentLineNumber(svn_parser->parser);
+      line = XML_GetCurrentLineNumber(svn_parser->parser);
 #endif
 
       err = svn_error_createf
         (SVN_ERR_XML_MALFORMED, NULL,
-         _("Malformed XML: %s at line %ld"),
+         _("Malformed XML: %s at line %" APR_UINT64_T_FMT),
          XML_ErrorString(XML_GetErrorCode(svn_parser->parser)), line);
 
       /* Kill all parsers and return the expat error */
