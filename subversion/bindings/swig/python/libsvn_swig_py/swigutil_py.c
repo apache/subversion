@@ -61,6 +61,8 @@
 #include "swigutil_py.h"
 #include "swigutil_py3c.h"
 
+#include "private/svn_compiler_hints.h"
+
 #if IS_PY3
 
 /* In Python 3 use the bytes format character for raw data */
