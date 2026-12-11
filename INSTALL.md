@@ -330,7 +330,7 @@ several tests concurrently.
 
 The following list are options commonly used:
 
-- Run n python based command line tests concurrently:
+- Run `n` python based command line tests concurrently:
 
   `PARALLEL=n`
 
@@ -345,7 +345,6 @@ The following list are options commonly used:
 
 - If this option is defined, full XML schema validation will be
   performed (see the `--check-xml-schema` option above):
-
   `CHECK_XML_SCHEMA`
 
 #### Running the test suite under the CMake build system
