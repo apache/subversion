@@ -229,7 +229,18 @@ svn_cl__diff(apr_getopt_t *os,
 
   /* Get streams representing stdout and stderr, which is where
      we'll have the external 'diff' program print to. */
-  SVN_ERR(svn_stream_for_stdout(&outstream, pool));
+  if (opt_state->file)
+    {
+      apr_file_t *file;
+
+      SVN_ERR(svn_io_file_open(&file, opt_state->file,
+                               APR_WRITE | APR_CREATE | APR_TRUNCATE
+                               | APR_BUFFERED, APR_OS_DEFAULT, pool));
+      outstream = svn_stream_from_aprfile2(file, FALSE, pool);
+    }
+  else
+    SVN_ERR(svn_stream_for_stdout(&outstream, pool));
+
   SVN_ERR(svn_stream_for_stderr(&errstream, pool));
 
   if (opt_state->xml)
@@ -282,6 +293,10 @@ svn_cl__diff(apr_getopt_t *os,
         return svn_error_createf(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
                                  _("'%s' not valid with '--summarize' option"),
                                  "--force");
+      if (opt_state->file)
+        return svn_error_createf(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+                                 _("'%s' not valid with '--summarize' option"),
+                                 "--file");
       /* Not handling ignore-properties, and properties-only as there should
          be a patch adding support for these being applied soon */
     }

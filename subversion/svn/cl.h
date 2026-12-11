@@ -277,6 +277,7 @@ typedef struct svn_cl__opt_state_t
   } viewspec;                     /* value of --x-viewspec */
   svn_version_t *compatible_version; /* working copy compatibility version */
   svn_boolean_t store_pristine;
+  const char *file;
 } svn_cl__opt_state_t;
 
 /* Conflict stats for operations such as update and merge. */

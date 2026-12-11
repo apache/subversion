@@ -701,8 +701,9 @@ svn_cl__cmd_table_main[] =
      opt_internal_diff, 'x', opt_no_diff_added, opt_no_diff_deleted,
      opt_ignore_properties, opt_properties_only,
      opt_show_copies_as_adds, opt_notice_ancestry, opt_summarize, opt_changelist,
-     opt_force, opt_xml, opt_use_git_diff_format, opt_patch_compatible},
-    {{'N', N_("obsolete; same as --depth=files")}} },
+     opt_force, opt_xml, opt_use_git_diff_format, opt_patch_compatible, 'F'},
+    {{'N', N_("obsolete; same as --depth=files")},
+     {'F', N_("write to file ARG instead of stdout")}} },
 
   { "export", "Create an unversioned copy of a tree.",
      svn_cl__export, {0}, {N_(
@@ -2213,7 +2214,6 @@ sub_main(int *exit_code,
   const char *exp_cmds;
   int i;
   const svn_opt_subcommand_desc4_t *subcommand = NULL;
-  const char *dash_F_arg = NULL;
   svn_cl__cmd_baton_t command_baton;
   svn_auth_baton_t *ab;
   svn_config_t *cfg_config;
@@ -2385,13 +2385,8 @@ sub_main(int *exit_code,
         opt_state.incremental = TRUE;
         break;
       case 'F':
-        /* We read the raw file content here.  We will convert it to UTF-8
-         * later (if it's a log/lock message or an svn:* prop value),
-         * according to the value of the '--encoding' option. */
-        SVN_ERR(svn_stringbuf_from_file2(&(opt_state.filedata),
-                                         utf8_opt_arg, pool));
-        reading_file_from_stdin = (strcmp(utf8_opt_arg, "-") == 0);
-        dash_F_arg = apr_pstrdup(pool, utf8_opt_arg);
+        SVN_ERR(svn_dirent_internal_style_safe(&opt_state.file, NULL,
+                                               utf8_opt_arg, pool, pool));
         break;
       case opt_targets:
         {
@@ -3101,6 +3096,18 @@ sub_main(int *exit_code,
   SVN_ERR(svn_client_create_context2(&ctx, cfg_hash, pool));
   command_baton.ctx = ctx;
 
+  /* In case of 'svn diff', --file has a completely different meaning which is
+   * handled separately. */
+  if (opt_state.file && subcommand->cmd_func != svn_cl__diff)
+    {
+      /* We read the raw file content here.  We will convert it to UTF-8
+       * later (if it's a log/lock message or an svn:* prop value),
+       * according to the value of the '--encoding' option. */
+      SVN_ERR(svn_stringbuf_from_file2(&(opt_state.filedata),
+                                       opt_state.file, pool));
+      reading_file_from_stdin = (strcmp(opt_state.file, "-") == 0);
+    }
+
   /* If we're running a command that could result in a commit, verify
      that any log message we were given on the command line makes
      sense (unless we've also been instructed not to care).  This may
@@ -3110,16 +3117,12 @@ sub_main(int *exit_code,
     {
       /* If the -F argument is a file that's under revision control,
          that's probably not what the user intended. */
-      if (dash_F_arg)
+      if (opt_state.file)
         {
           svn_node_kind_t kind;
           const char *local_abspath;
-          const char *fname;
 
-          SVN_ERR(svn_dirent_internal_style_safe(&fname, NULL, dash_F_arg,
-                                                 pool, pool));
-
-          err = svn_dirent_get_absolute(&local_abspath, fname, pool);
+          err = svn_dirent_get_absolute(&local_abspath, opt_state.file, pool);
 
           if (!err)
             {
