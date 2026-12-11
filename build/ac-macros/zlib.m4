@@ -79,6 +79,14 @@ AC_DEFUN(SVN_LIB_Z,
   fi
 
   dnl Check if this zlib provides adler32_z().
+  dnl
+  dnl On Linux with GNU binutils, the linker requires the '-lz' to appear
+  dnl after the compiled object that references a function, otherwise it
+  dnl won't find the versioned symbol. AC_CHECK_FUNC puts $LDFLAGS before
+  dnl the compiled object on the linker command line, and $LIBS after it,
+  dnl so we must use the latter variable here. This is not an issue with
+  dnl clang whose linker driver reorders the arguments, but gcc's collect2
+  dnl does not.
   save_libs="$LIBS"
   LIBS="$SVN_ZLIB_LIBS"
   AC_CHECK_FUNC([adler32_z],[
