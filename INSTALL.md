@@ -307,46 +307,46 @@ argument.
 
 #### Running the test suite under the autoconf/make build system
 
-Tests can be started with either of the following commands
+Tests can be started with either of the following commands:
 
-- `make check [options]`
+- Run the test suite using a local repository (`file://...`):
 
-  Run the test suite using a local repository (`file://...`)
+  `make check [options]`
 
-- `make davautocheck [options]`
+- Run the test suite using a `http://` repository on the local machine:
 
-  Run the test suite using a `http://` repository on the local machine
+  `make davautocheck [options]`
 
-- `make svnserveautocheck [options]`
+- Run the test suite using a `svnserve://` repository on the local machine:
 
-  Run the test suite using a `svnserve://` repository on the local machine
+  `make svnserveautocheck [options]`
 
-- `make check-javahl [options]`
-  
-  Test the javahl bindings
+- Test the javahl bindings:
+
+  `make check-javahl [options]`
 
 For either command, the usual `-j` argument can be used to have `make` run
 several tests concurrently.
 
 The following list are options commonly used:
 
-- `PARALLEL=n`
+- Run n python based command line tests concurrently:
 
-  Run n python based command line tests concurrently
+  `PARALLEL=n`
 
-- `TESTS=[path to python based test in subversion/tests/cmdline/]`
+- Run a specific Python based test:
 
-  Run a specific Python based test
+  `TESTS=[path to python based test in subversion/tests/cmdline/]`
 
-- `APACHE_MPM=mpm type`
+- Used for `davautocheck`, run the test using the specified Apache httpd
+  MPM engine:
 
-  Used for `davautocheck`, run the test using the specified Apache httpd
-  MPM engine
+  `APACHE_MPM=mpm type`
 
-- `CHECK_XML_SCHEMA`
+- If this option is defined, full XML schema validation will be
+  performed (see the `--check-xml-schema` option above):
 
-  If this option is defined, full XML schema validation will be
-  performed, see the `--check-xml-schema` option above.
+  `CHECK_XML_SCHEMA`
 
 #### Running the test suite under the CMake build system
 
