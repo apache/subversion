@@ -954,6 +954,9 @@ static const apr_getopt_option_t options_table[] =
     {NULL,            '?', 0,
      N_("show help on a subcommand")},
 
+    {"verbose",       'v', 0,
+     N_("print subcommand descriptions")},
+
     {"version",            svndumpfilter__version, 0,
      N_("show program version information") },
     {"quiet",              svndumpfilter__quiet, 0,
@@ -1011,7 +1014,7 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
       subcommand_help, {"?", "h"}, {N_(
         "usage: svndumpfilter help [SUBCOMMAND...]\n"
      )},
-     {0} },
+     {'v'} },
 
     { NULL, NULL, NULL, {0}, {NULL}, {0} }
   };
@@ -1028,6 +1031,7 @@ struct svndumpfilter_opt_state
   svn_boolean_t drop_empty_revs;         /* --drop-empty-revs   */
   svn_boolean_t drop_all_empty_revs;     /* --drop-all-empty-revs */
   svn_boolean_t help;                    /* --help or -?        */
+  svn_boolean_t verbose;                 /* --verbose           */
   svn_boolean_t renumber_revs;           /* --renumber-revs     */
   svn_boolean_t preserve_revprops;       /* --preserve-revprops */
   svn_boolean_t skip_missing_merge_sources;
@@ -1094,7 +1098,7 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
   SVN_ERR(svn_opt_print_help6(os, "svndumpfilter",
                               opt_state ? opt_state->version : FALSE,
                               opt_state ? opt_state->quiet : FALSE,
-                              /*###opt_state ? opt_state->verbose :*/ FALSE,
+                              opt_state ? opt_state->verbose : FALSE,
                               NULL, header, cmd_table, options_table,
                               NULL, NULL, pool));
 
@@ -1363,6 +1367,9 @@ sub_main(int *exit_code,
         case 'h':
         case '?':
           opt_state.help = TRUE;
+          break;
+        case 'v':
+          opt_state.verbose = TRUE;
           break;
         case svndumpfilter__version:
           opt_state.version = TRUE;
