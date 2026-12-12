@@ -265,7 +265,8 @@ svn_xml_parse(svn_xml_parser_t *svn_parser,
     {
       apr_uint64_t line;
 
-      /* Line num is "int" in Expat v1, "long" in v2; hide the difference. */
+      /* Line num is "int" in Expat v1, "long" in v2, "uint64" in v2.9.0; hide
+       * the difference. */
 #if XML_VERSION_AT_LEAST(2, 9, 0)
       line = XML_GetCurrentLineNumber64(svn_parser->parser);
 #else
