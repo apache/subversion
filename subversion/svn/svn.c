@@ -381,6 +381,8 @@ const apr_getopt_option_t svn_cl__options[] =
                        "                             "
                        "commands such as diff or revert. Default: 'yes'.")},
 
+  {"output", 'o', 1, N_("write to file ARG instead of stdout")},
+
   /* Long-opt Aliases
    *
    * These have NULL descriptions, but an option code that matches some
@@ -701,7 +703,7 @@ svn_cl__cmd_table_main[] =
      opt_internal_diff, 'x', opt_no_diff_added, opt_no_diff_deleted,
      opt_ignore_properties, opt_properties_only,
      opt_show_copies_as_adds, opt_notice_ancestry, opt_summarize, opt_changelist,
-     opt_force, opt_xml, opt_use_git_diff_format, opt_patch_compatible},
+     opt_force, opt_xml, opt_use_git_diff_format, opt_patch_compatible, 'o'},
     {{'N', N_("obsolete; same as --depth=files")}} },
 
   { "export", "Create an unversioned copy of a tree.",
@@ -2745,6 +2747,9 @@ sub_main(int *exit_code,
                                    _("Unknown value '%s' for %s.\n"
                                      "Supported values: %s"),
                                    utf8_opt_arg, "--store-pristine", "yes, no");
+        break;
+      case 'o':
+        opt_state.output_file = apr_pstrdup(pool, utf8_opt_arg);
         break;
       default:
         /* Hmmm. Perhaps this would be a good place to squirrel away
