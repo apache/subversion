@@ -57,8 +57,8 @@ AS_HELP_STRING([--enable-dot-clangd],
   svn_dot_clangdcc_contents='---
 # C
 If:
-  PathMatch: [.*\.[ch]]
-  PathExclude: [subversion/bindings/javahl/native/.*]
+  PathMatch: [.*\.[ch]$]
+  PathExclude: [.*/subversion/bindings/javahl/native/.*\.h$]
 
 CompileFlags:
   Add:
@@ -67,7 +67,7 @@ CompileFlags:
   svn_dot_clangdxx_contents='---
 # C++
 If:
-  PathMatch: [.*\.[ch]pp|.*/bindings/javahl/native/.*\.h]
+  PathMatch: [.*(\.[ch]pp|/subversion/bindings/javahl/native/.*\.h)$]
 
 CompileFlags:
   Add:
