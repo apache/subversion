@@ -1,0 +1,8 @@
+Native standard stream redirection for command-line tools
+---------------------------------------------------------
+
+This branch adds options to all command-line tools for redirecting
+their standard input, output and error streams from or to files.
+
+Discussion on the dev@ list:
+https://lists.apache.org/thread/gngncn03m3r0ttrc8kx932119rn9c792
