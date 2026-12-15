@@ -34,6 +34,7 @@
 
 #include "fs-loader.h"
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_fspath.h"
 #include "private/svn_fs_private.h"
 #include "private/svn_editor.h"
@@ -520,7 +521,7 @@ alter_symlink_cb(void *baton,
 {
   struct edit_baton *eb = baton;
 
-  SVN_UNUSED(eb);
+  SVN__UNUSED(eb);
   SVN__NOT_IMPLEMENTED();
 }
 

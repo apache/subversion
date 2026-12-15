@@ -35,6 +35,7 @@
 #include "svn_private_config.h"
 #include "private/svn_dep_compat.h"
 #include "private/svn_atomic.h"
+#include "private/svn_compiler_hints.h"
 #include "private/svn_skel.h"
 #include "private/svn_token.h"
 #ifdef WIN32
@@ -943,7 +944,7 @@ close_apr(void *data)
                 {
 #ifdef SVN_DEBUG
                   const char *stmt_text = db->statement_strings[i];
-                  SVN_UNUSED(stmt_text);
+                  SVN__UNUSED(stmt_text);
 
                   SVN_ERR_MALFUNCTION_NO_RETURN();
 #else

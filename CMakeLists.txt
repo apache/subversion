@@ -154,24 +154,62 @@ if (SVN_ENABLE_SVNXX OR SVN_ENABLE_AUTH_KWALLET OR SVN_ENABLE_JAVAHL)
   enable_language(CXX)
 endif()
 
-set(PRIVATE_CONFIG_DEFINITIONS "")
+set(PRIVATE_CONFIG_DEFINITIONS_LIST "")
 
-macro(add_private_config_definition comment name value)
+function(add_private_config_definition comment name value)
+  list(APPEND PRIVATE_CONFIG_DEFINITIONS_LIST "${name}|${value}|${comment}")
+
+  set(PRIVATE_CONFIG_DEFINITIONS_LIST ${PRIVATE_CONFIG_DEFINITIONS_LIST} PARENT_SCOPE)
+endfunction()
+
+function(write_private_config output)
+  list(SORT PRIVATE_CONFIG_DEFINITIONS_LIST)
+
+  set(PRIVATE_CONFIG_DEFINITIONS "")
+
   string(APPEND PRIVATE_CONFIG_DEFINITIONS
-    "\n"
-    "/* ${comment} */\n"
-  )
+    "#ifndef SVN_PRIVATE_CONFIG_H\n"
+    "#define SVN_PRIVATE_CONFIG_H\n"
+    "\n")
 
-  if("${value}" STREQUAL "")
+  foreach(config_directive IN LISTS PRIVATE_CONFIG_DEFINITIONS_LIST)
+    string(REPLACE "|" ";" config_directive_list ${config_directive})
+    list(GET config_directive_list 0 name)
+    list(GET config_directive_list 1 value)
+    list(GET config_directive_list 2 comment)
+
     string(APPEND PRIVATE_CONFIG_DEFINITIONS
-      "#define ${name}\n"
+      "/* ${comment} */\n"
     )
-  else()
+
+    if("${value}" STREQUAL "")
+      string(APPEND PRIVATE_CONFIG_DEFINITIONS
+        "#define ${name}\n"
+      )
+    else()
+      string(REPLACE "\\" "\\\\" escaped_value ${value}) 
+      string(REPLACE "\n" "\\n" escaped_value ${escaped_value}) 
+      string(REPLACE "\t" "\\t" escaped_value ${escaped_value}) 
+      string(APPEND PRIVATE_CONFIG_DEFINITIONS
+        "#define ${name} ${escaped_value}\n"
+      )
+    endif()
+
     string(APPEND PRIVATE_CONFIG_DEFINITIONS
-      "#define ${name} ${value}\n"
+      "\n"
     )
-  endif()
-endmacro()
+  endforeach()
+
+  string(APPEND PRIVATE_CONFIG_DEFINITIONS
+    "#include \"private/svn_private.h\"\n"
+    "\n"
+    "#endif /* SVN_PRIVATE_CONFIG_H */\n")
+
+  file(CONFIGURE
+    OUTPUT ${output}
+    CONTENT "@PRIVATE_CONFIG_DEFINITIONS@"
+    @ONLY)
+endfunction()
 
 if (SVN_ENABLE_RA_LOCAL)
   add_private_config_definition(
@@ -227,8 +265,31 @@ if(SVN_USE_DSO)
 endif()
 
 add_private_config_definition(
+  "Define to the full name of this package."
+  "PACKAGE_NAME" "\"subversion\""
+)
+
+add_private_config_definition(
+  "The fs type to use by default"
+  "DEFAULT_FS_TYPE" "\"fsfs\""
+)
+
+add_private_config_definition(
+  "The http library to use by default"
+  "DEFAULT_HTTP_LIBRARY" "\"serf\""
+)
+
+if (WIN32)
+  set(SVN_DSO_SUFFIX_FMT "%d${CMAKE_SHARED_LIBRARY_SUFFIX}")
+elseif (APPLE)
+  set(SVN_DSO_SUFFIX_FMT "%d.%d${CMAKE_SHARED_LIBRARY_SUFFIX}")
+else()
+  set(SVN_DSO_SUFFIX_FMT "%d${CMAKE_SHARED_LIBRARY_SUFFIX}.%d")
+endif()
+
+add_private_config_definition(
   "Shared library file name suffix format"
-  "SVN_DSO_SUFFIX_FMT" "\"%d${CMAKE_SHARED_LIBRARY_SUFFIX}\""
+  "SVN_DSO_SUFFIX_FMT" "\"${SVN_DSO_SUFFIX_FMT}\""
 )
 add_private_config_definition(
   "Subversion library major version"
@@ -528,10 +589,18 @@ if(SVN_ENABLE_NLS)
     "ENABLE_NLS" "1"
   )
 
-  if (NOT WIN32)
+  if (WIN32)
+    cmake_path(RELATIVE_PATH CMAKE_INSTALL_LOCALEDIR
+               BASE_DIRECTORY ${CMAKE_INSTALL_BINDIR}
+               OUTPUT_VARIABLE svn_locale_relative_path)
+    add_private_config_definition(
+      "Path to locale files relative to bindir"
+      "SVN_LOCALE_RELATIVE_PATH" "\"${svn_locale_relative_path}\""
+    )
+  else()
     add_private_config_definition(
       "Defined to be the path to the installed locale dirs"
-      "SVN_LOCALE_DIR" "\"${CMAKE_INSTALL_PREFIX}/share/locale\""
+      "SVN_LOCALE_DIR" "\"${CMAKE_INSTALL_FULL_LOCALEDIR}\""
     )
   endif()
 
@@ -553,7 +622,7 @@ if(SVN_ENABLE_NLS)
     list(APPEND SVN_MO_FILES ${mo_file})
     install(
       FILES "${mo_file}"
-      DESTINATION "share/locale/${lang}/LC_MESSAGES"
+      DESTINATION "${CMAKE_INSTALL_LOCALEDIR}/${lang}/LC_MESSAGES"
       RENAME "subversion.mo"
     )
   endforeach()
@@ -805,7 +874,6 @@ if(SVN_ENABLE_AUTH_KWALLET)
     Qt5::Core
     dbus-1
   )
-  target_compile_definitions(external-kwallet INTERFACE SVN_HAVE_KF5)
 
   add_private_config_definition(
     "Defined if KWallet support is enabled"
@@ -1237,7 +1305,7 @@ macro(autocheck_symbol_exists SYMBOL FILE VARIABLE)
 
   if(${VARIABLE})
     add_private_config_definition(
-      "Define to 1 if you have the `${SYMBOL}' function."
+      "Define to 1 if you have the '${SYMBOL}' function."
       "${VARIABLE}" "1"
     )
   endif()
@@ -1273,6 +1341,12 @@ endif()
 set(CMAKE_REQUIRED_LIBRARIES external-zlib)
 autocheck_symbol_exists("adler32_z" "zlib.h" SVN_ZLIB_HAS_ADLER32_Z)
 unset(CMAKE_REQUIRED_LIBRARIES)
+
+if (SVN_ENABLE_NLS)
+  set(CMAKE_REQUIRED_LIBRARIES external-intl)
+  autocheck_symbol_exists("bind_textdomain_codeset" "libintl.h" HAVE_BIND_TEXTDOMAIN_CODESET)
+  unset(CMAKE_REQUIRED_LIBRARIES)
+endif()
 
 include_directories("${CMAKE_CURRENT_BINARY_DIR}")
 
@@ -1453,13 +1527,49 @@ if(SVN_USE_WIN32_CRASHHANDLER)
   )
 endif()
 
-string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}-${CMAKE_HOST_SYSTEM_NAME}" SVN_BUILD_HOST)
-string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_SYSTEM_NAME}" SVN_BUILD_TARGET)
-
-configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/subversion/svn_private_config.hc"
-  "${CMAKE_CURRENT_BINARY_DIR}/svn_private_config.h"
+if (WIN32)
+  set(SVN_PATH_LOCAL_SEPARATOR "\\")
+else()
+  set(SVN_PATH_LOCAL_SEPARATOR "/")
+endif()
+add_private_config_definition(
+  "Defined to be the path separator used on your local filesystem"
+  "SVN_PATH_LOCAL_SEPARATOR" "'${SVN_PATH_LOCAL_SEPARATOR}'"
 )
+
+if (WIN32)
+  set(SVN_NULL_DEVICE_NAME "nul")
+else()
+  set(SVN_NULL_DEVICE_NAME "/dev/null")
+endif()
+add_private_config_definition(
+  "Defined to be the null device for the system"
+  "SVN_NULL_DEVICE_NAME" "\"${SVN_NULL_DEVICE_NAME}\""
+)
+
+if (WIN32)
+  set(SVN_BINDIR "/usr/local/bin")
+else()
+  set(SVN_BINDIR ${CMAKE_INSTALL_FULL_BINDIR})
+endif()
+add_private_config_definition(
+  "Defined to be the path to the installed binaries"
+  "SVN_BINDIR" "\"${SVN_BINDIR}\""
+)
+
+string(TOLOWER "${CMAKE_HOST_SYSTEM_PROCESSOR}-${CMAKE_HOST_SYSTEM_NAME}" SVN_BUILD_HOST)
+add_private_config_definition(
+  "Defined to the name of the build system"
+  "SVN_BUILD_HOST" "\"${SVN_BUILD_HOST}\""
+)
+
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_SYSTEM_NAME}" SVN_BUILD_TARGET)
+add_private_config_definition(
+  "Defined to the name of the build target"
+  "SVN_BUILD_TARGET" "\"${SVN_BUILD_TARGET}\""
+)
+
+write_private_config("${CMAKE_CURRENT_BINARY_DIR}/svn_private_config.h")
 
 message(STATUS "Configuration summary:")
 message(STATUS "  Version ......................... : ${SVN_VERSION}")

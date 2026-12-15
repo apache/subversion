@@ -101,8 +101,6 @@ class GeneratorBase:
         parser.get('options', 'private-built-includes').split()
     self.scripts = \
         _collect_paths(parser.get('options', 'test-scripts'))
-    self.bdb_scripts = \
-        _collect_paths(parser.get('options', 'bdb-test-scripts'))
 
     self.include_wildcards = \
       parser.get('options', 'include-wildcards').split()
@@ -117,11 +115,9 @@ class GeneratorBase:
     self.projects = []
 
     # Lists of pathnames of various kinds
-    self.test_deps = []      # Non-BDB dependent items to build for the tests
+    self.test_deps = []      # Items to build for the tests
     self.test_progs = []     # Subset of the above to actually execute
     self.test_helpers = []   # $ {test_deps} \setminus {test_progs} $
-    self.bdb_test_deps = []  # BDB-dependent items to build for the tests
-    self.bdb_test_progs = [] # Subset of the above to actually execute
     self.target_dirs = []    # Directories in which files are built
     self.manpages = []       # Manpages
 
@@ -557,7 +553,6 @@ class Target(DependencyNode):
     self.path = options.get('path', '')
     self.add_deps = options.get('add-deps', '')
     self.add_install_deps = options.get('add-install-deps', '')
-    self.msvc_name = options.get('msvc-name') # override project name
 
   def add_dependencies(self):
     # subclasses should override to provide behavior, as appropriate
@@ -604,7 +599,6 @@ class TargetLinked(Target):
     self.external_lib = options.get('external-lib')
     self.external_project = options.get('external-project')
     self.msvc_libs = options.get('msvc-libs', '').split()
-    self.msvc_delayload_targets = []
 
   def add_dependencies(self):
     if self.external_lib or self.external_project:
@@ -670,10 +664,6 @@ class TargetExe(TargetLinked):
         self.gen_obj.test_progs.append(self.filename)
       else:
         self.gen_obj.test_helpers.append(self.filename)
-    elif self.install == 'bdb-test':
-      self.gen_obj.bdb_test_deps.append(self.filename)
-      if self.testing != 'skip':
-        self.gen_obj.bdb_test_progs.append(self.filename)
 
     self.gen_obj.manpages.extend(self.manpages.split())
 
@@ -703,14 +693,7 @@ class TargetLib(TargetLinked):
     self.link_cmd = options.get('link-cmd', '$(LINK_LIB)')
 
     self.msvc_static = options.get('msvc-static') == 'yes' # is a static lib
-    self.msvc_delayload = options.get('msvc-delayload') == 'yes' # Delay dll load
-    self.msvc_fake = options.get('msvc-fake') == 'yes' # has fake target
     self.msvc_export = options.get('msvc-export', '').split()
-
-  def disable_shared(self):
-    "tries to disable building as a shared library,"
-
-    self.msvc_static = True
 
 class TargetApacheMod(TargetLib):
 
@@ -872,12 +855,6 @@ class TargetSWIGLib(TargetLib):
       if target.lang == self.target.lang:
         return [ self.target ]
       return [ ]
-
-  def disable_shared(self):
-    "disables building shared libraries"
-
-    return # Explicit NO-OP
-
 
 class TargetProject(Target):
   def __init__(self, name, options, gen_obj):

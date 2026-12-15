@@ -37,6 +37,7 @@
 #include "svn_ctype.h"
 
 #include "dirent_uri.h"
+#include "private/svn_compiler_hints.h"
 #include "private/svn_dirent_uri_private.h"
 #include "private/svn_fspath.h"
 #include "private/svn_cert.h"
@@ -1744,7 +1745,7 @@ svn_relpath_canonicalize_safe(const char **canonical_relpath,
           relpath, result);
     }
 
-  SVN_UNUSED(scratch_pool);
+  SVN__UNUSED(scratch_pool);
   *canonical_relpath = result;
   return SVN_NO_ERROR;
 }

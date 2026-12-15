@@ -390,6 +390,30 @@ print_command_info(const svn_opt_subcommand_desc_t *cmd,
   return SVN_NO_ERROR;
 }
 
+const svn_opt_subcommand_desc3_t *
+svn_opt_get_canonical_subcommand3(const svn_opt_subcommand_desc3_t *table,
+                                  const char *cmd_name)
+{
+  int i = 0;
+
+  if (cmd_name == NULL)
+    return NULL;
+
+  while (table[i].name) {
+    int j;
+    if (strcmp(cmd_name, table[i].name) == 0)
+      return table + i;
+    for (j = 0; (j < SVN_OPT_MAX_ALIASES) && table[i].aliases[j]; j++)
+      if (strcmp(cmd_name, table[i].aliases[j]) == 0)
+        return table + i;
+
+    i++;
+  }
+
+  /* If we get here, there was no matching subcommand name or alias. */
+  return NULL;
+}
+
 const svn_opt_subcommand_desc2_t *
 svn_opt_get_canonical_subcommand2(const svn_opt_subcommand_desc2_t *table,
                                   const char *cmd_name)
@@ -2044,4 +2068,114 @@ svn_cstring_join(const apr_array_header_t *strings,
                  apr_pool_t *pool)
 {
   return svn_cstring_join2(strings, separator, TRUE, pool);
+}
+
+static void
+subcommand_desc3_to_desc4(svn_opt_subcommand_desc4_t *result,
+                          const svn_opt_subcommand_desc3_t *command)
+{
+  int i;
+
+  result->name = command->name;
+  result->short_desc = NULL;
+  result->cmd_func = command->cmd_func;
+
+  for (i = 0; i < SVN_OPT_MAX_ALIASES; i++)
+    result->aliases[i] = command->aliases[i];
+
+  for (i = 0; i < SVN_OPT_MAX_PARAGRAPHS; i++)
+    result->help[i] = command->help[i];
+
+  for (i = 0; i < SVN_OPT_MAX_OPTIONS; i++)
+    {
+      result->valid_options[i] = command->valid_options[i];
+      result->desc_overrides[i].optch = command->desc_overrides[i].optch;
+      result->desc_overrides[i].desc = command->desc_overrides[i].desc;
+    }
+}
+
+svn_boolean_t
+svn_opt_subcommand_takes_option4(const svn_opt_subcommand_desc3_t *command,
+                                 int option_code,
+                                 const int *global_options)
+{
+  svn_opt_subcommand_desc4_t desc4 = { 0 };
+  subcommand_desc3_to_desc4(&desc4, command);
+  return svn_opt_subcommand_takes_option5(&desc4, option_code, global_options);
+}
+
+const apr_getopt_option_t *
+svn_opt_get_option_from_code3(int code,
+                              const apr_getopt_option_t *option_table,
+                              const svn_opt_subcommand_desc3_t *command,
+                              apr_pool_t *pool)
+{
+  svn_opt_subcommand_desc4_t desc4 = { 0 };
+  subcommand_desc3_to_desc4(&desc4, command);
+  return svn_opt_get_option_from_code4(code, option_table, &desc4, pool);
+}
+
+static svn_opt_subcommand_desc4_t *
+convert_subcommand_table(const svn_opt_subcommand_desc3_t *table,
+                         apr_pool_t *pool)
+{
+  int i;
+  svn_opt_subcommand_desc4_t *result;
+
+  for (i = 0; table[i].name; i++)
+    ;
+
+  result = apr_pcalloc(pool, sizeof(*result) * (i + 1));
+
+  for (i = 0; table[i].name; i++)
+    subcommand_desc3_to_desc4(&result[i], &table[i]);
+
+  return result;
+}
+
+void
+svn_opt_print_generic_help3(const char *header,
+                            const svn_opt_subcommand_desc3_t *cmd_table,
+                            const apr_getopt_option_t *opt_table,
+                            const char *footer,
+                            apr_pool_t *pool,
+                            FILE *stream)
+{
+  svn_opt_print_generic_help4(header,
+                              convert_subcommand_table(cmd_table, pool),
+                              opt_table, footer, pool, stream);
+}
+
+void
+svn_opt_subcommand_help4(const char *subcommand,
+                         const svn_opt_subcommand_desc3_t *table,
+                         const apr_getopt_option_t *options_table,
+                         const int *global_options,
+                         apr_pool_t *pool)
+{
+  svn_opt_subcommand_help5(subcommand,
+                           convert_subcommand_table(table, pool),
+                           options_table, global_options, pool);
+}
+
+svn_error_t *
+svn_opt_print_help5(apr_getopt_t *os,
+                    const char *pgm_name,
+                    svn_boolean_t print_version,
+                    svn_boolean_t quiet,
+                    svn_boolean_t verbose,
+                    const char *version_footer,
+                    const char *header,
+                    const svn_opt_subcommand_desc3_t *cmd_table,
+                    const apr_getopt_option_t *option_table,
+                    const int *global_options,
+                    const char *footer,
+                    apr_pool_t *pool)
+{
+  svn_opt_subcommand_desc4_t desc4 = { 0 };
+  subcommand_desc3_to_desc4(&desc4, cmd_table);
+  return svn_error_trace(svn_opt_print_help6(
+      os, pgm_name, print_version, quiet, verbose, version_footer, header,
+      convert_subcommand_table(cmd_table, pool), option_table, global_options,
+      footer, pool));
 }

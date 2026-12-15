@@ -107,10 +107,10 @@ BDB_VER		= $(BDB_MAJOR_VER).25
 APR_VER		= 1.7.6
 APR_ICONV_VER	= 1.2.1
 GNU_ICONV_VER	= 1.15
-OPENLDAP_VER	= 2.6.10
+OPENLDAP_VER	= 2.6.13
 APR_UTIL_VER	= 1.6.5
 PCRE_VER	= 8.45
-HTTPD_VER	= 2.4.65
+HTTPD_VER	= 2.4.69
 NEON_VER	= 0.32.5
 SERF_VER	= 1.3.10
 CYRUS_SASL_VER	= 2.1.28
@@ -158,9 +158,9 @@ SWIG_DIST	= swig-$(SWIG_VER).tar.gz
 SHA256_${BDB_DIST} = f14fd96dd38915a1d63dcb94a63fbb8092334ceba6b5060760427096f631263e
 SHA256_${APR_ICONV_DIST} = 19381959d50c4a5f3b9c84d594a5f9ffb3809786919b3058281f4c87e1f4b245
 SHA256_${GNU_ICONV_DIST} = ccf536620a45458d26ba83887a983b96827001e92a13847b45e4925cc8913178
-SHA256_${OPENLDAP_DIST} = c065f04aad42737aebd60b2fe4939704ac844266bc0aeaa1609f0cad987be516
+SHA256_${OPENLDAP_DIST} = d693b49517a42efb85a1a364a310aed16a53d428d1b46c0d31ef3fba78fcb656
 SHA256_${PCRE_DIST} = 4e6ce03e0336e8b4a3d6c2b70b1c5e18590a5673a98186da90d4f33c23defc09
-SHA256_httpd-$(HTTPD_VER).tar.gz = 4f92861a50325c6d1046ebad5d814bff0d4169ada8cc265655f32b7f1ba4be1b
+SHA256_httpd-$(HTTPD_VER).tar.gz = c551b9861e26f146f57e1b1765e69c89a60b3db0ec252ccab0d36283487016bb
 SHA256_${NEON_DIST} = 4872e12f802572dedd4b02f870065814b2d5141f7dbdaf708eedab826b51a58a
 SHA256_${CYRUS_SASL_DIST} = 7ccfc6abd01ed67c1a0924b353e526f1b766b21f42d4562ee635a8ebfc5bb38c
 SHA256_${SQLITE_DIST} = 4f2445cd70479724d32ad015ec7fd37fbb6f6130013bd4bfbc80c32beb42b7e0
@@ -299,6 +299,10 @@ SVN_OBJDIR	= $(OBJDIR)/$(SVN_REL_WC)
 # builds!
 svn_builddir	?=$(SVN_WC)
 
+# Using zero optimizations makes callstack traces and line-by-line
+# stepping in gdb a lot more useful.
+DEFAULT_CFLAGS=-O0 -g
+
 ifdef PROFILE
 PROFILE_CFLAGS=-pg
 endif
@@ -409,7 +413,8 @@ $(BDB_OBJDIR)/.retrieved: $(DISTDIR)/$(BDB_DIST)
 # configure bdb
 $(BDB_OBJDIR)/.configured: $(BDB_OBJDIR)/.retrieved
 	cd $(BDB_SRCDIR)/build_unix \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`" \
 		CC=$(CC) CXX=$(CXX) \
 		../dist/configure \
 		--prefix=$(PREFIX)/bdb \
@@ -467,7 +472,8 @@ endif
 $(APR_OBJDIR)/.configured: $(APR_OBJDIR)/.retrieved $(BDB_OBJDIR)/.installed
 	cd $(APR_SRCDIR) && ./buildconf
 	cd $(APR_OBJDIR) \
-		&& env CFLAGS="-O0 -g $(PROFILE_CFLAGS)" GREP="`which grep`" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
 		CC=$(CC) CXX=$(CXX) \
 		$(APR_SRCDIR)/configure \
@@ -517,7 +523,7 @@ $(APR_ICONV_OBJDIR)/.retrieved: $(DISTDIR)/$(APR_ICONV_DIST)
 $(APR_ICONV_OBJDIR)/.configured: $(APR_ICONV_OBJDIR)/.retrieved \
 	$(APR_OBJDIR)/.installed
 	cd $(APR_ICONV_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS) -DAPR_POOL_DEBUG" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS) -DAPR_POOL_DEBUG" \
 		CC=$(CC) CXX=$(CXX) \
 		GREP="`which grep`" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
@@ -529,7 +535,8 @@ $(APR_ICONV_OBJDIR)/.configured: $(APR_ICONV_OBJDIR)/.retrieved \
 # compile apr-iconv
 $(APR_ICONV_OBJDIR)/.compiled: $(APR_ICONV_OBJDIR)/.configured
 	(cd $(APR_ICONV_OBJDIR) \
-		&& env MAKEFLAGS= make CPPFLAGS="-D_OSD_POSIX" CFLAGS="-g -O0 $(PROFILE_CFLAGS)" -j${MAKE_JOBS})
+		&& env MAKEFLAGS= make CPPFLAGS="-D_OSD_POSIX" \
+		CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" -j${MAKE_JOBS})
 	touch $@
 
 # install apr-iconv
@@ -605,7 +612,8 @@ $(GNU_ICONV_OBJDIR)/.configured: $(GNU_ICONV_OBJDIR)/.retrieved
 	cd $(SRCDIR)/libiconv-${GNU_ICONV_VER} && \
 		${MAKE} -f Makefile.devel lib/aliases.h
 	cd $(GNU_ICONV_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`"\
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`"\
 		CC=$(CC) CXX=$(CXX) \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
 		$(GNU_ICONV_SRCDIR)/configure \
@@ -671,7 +679,7 @@ $(OPENLDAP_OBJDIR)/.configured: $(OPENLDAP_OBJDIR)/.retrieved \
 	$(CYRUS_SASL_OBJDIR)/.installed
 	cd $(OPENLDAP_OBJDIR) \
 		&& env PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
-			CFLAGS="-O0 -g $(PROFILE_CFLAGS)" \
+			CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
 			CPPFLAGS="-I$(PREFIX)/cyrus-sasl/include" \
 			LDFLAGS="-L$(PREFIX)/cyrus-sasl/lib" \
 			CC=$(CC) CXX=$(CXX) \
@@ -713,14 +721,44 @@ apr-util-reset:
 apr-util-clean:
 	-(cd $(APR_UTIL_OBJDIR) && env MAKEFLAGS= make clean)
 
+$(APR_UTIL_OBJDIR)/has-attribute.diff:
+	mkdir -p $(dir $@)
+	echo > $@.tmp '--- crypto/apr_crypto.c.orig'
+	echo >> $@.tmp '+++ crypto/apr_crypto.c'
+	echo >> $@.tmp '@@ -194,6 +194,9 @@'
+	echo >> $@.tmp '  * Paper:'
+	echo >> $@.tmp '  *   https://cr.yp.to/papers/cryptoint-20250424.pdf'
+	echo >> $@.tmp '  */'
+	echo >> $@.tmp '+#ifndef __has_attribute'
+	echo >> $@.tmp '+#define __has_attribute(__x)    0'
+	echo >> $@.tmp '+#endif'
+	echo >> $@.tmp ' #if __has_attribute(always_inline)'
+	echo >> $@.tmp ' __attribute__((always_inline))'
+	echo >> $@.tmp ' #endif'
+	echo >> $@.tmp '--- crypto/apr_passwd.c.orig'
+	echo >> $@.tmp '+++ crypto/apr_passwd.c'
+	echo >> $@.tmp '@@ -64,11 +64,9 @@'
+	echo >> $@.tmp '  * Paper:'
+	echo >> $@.tmp '  *   https://cr.yp.to/papers/cryptoint-20250424.pdf'
+	echo >> $@.tmp '  */'
+	echo >> $@.tmp '-#if (defined(__xlc__) && !defined(__GNUC__))'
+	echo >> $@.tmp ' #ifndef __has_attribute'
+	echo >> $@.tmp ' #define __has_attribute(__x)    0'
+	echo >> $@.tmp ' #endif'
+	echo >> $@.tmp '-#endif'
+	echo >> $@.tmp ' '
+	echo >> $@.tmp ' #if __has_attribute(always_inline)'
+	echo >> $@.tmp ' __attribute__((always_inline))'
+	mv -f $@.tmp $@
 
 # retrieve apr-util if not present yet
-$(APR_UTIL_OBJDIR)/.retrieved:
+$(APR_UTIL_OBJDIR)/.retrieved: $(APR_UTIL_OBJDIR)/has-attribute.diff
 	[ -d $(APR_UTIL_OBJDIR) ] || mkdir -p $(APR_UTIL_OBJDIR)
 	if [ ! -d $(APR_UTIL_SRCDIR) ]; then \
 		svn export $(APR_UTIL_URL)/tags/$(APR_UTIL_VER)/ \
 			$(APR_UTIL_SRCDIR); \
 	fi
+	(cd $(APR_UTIL_SRCDIR) && patch -p0 < $(APR_UTIL_OBJDIR)/has-attribute.diff)
 	touch $@
 
 ifeq ($(USE_APR_ICONV),yes)
@@ -738,7 +776,7 @@ $(APR_UTIL_OBJDIR)/.configured: $(APR_UTIL_OBJDIR)/.retrieved \
 	cd $(APR_UTIL_OBJDIR) \
 		&& env LD_LIBRARY_PATH=$(PREFIX)/bdb/lib \
 			PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
-			CFLAGS="-O0 -g $(PROFILE_CFLAGS) -DAPR_POOL_DEBUG" \
+			CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS) -DAPR_POOL_DEBUG" \
 			CC=$(CC) CXX=$(CXX) \
 			GREP="`which grep`" \
 			$(APR_UTIL_SRCDIR)/configure \
@@ -791,7 +829,7 @@ $(PCRE_OBJDIR)/.retrieved: $(DISTDIR)/$(PCRE_DIST)
 # configure pcre
 $(PCRE_OBJDIR)/.configured: $(PCRE_OBJDIR)/.retrieved
 	cd $(PCRE_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
 		CC=$(CC) CXX=$(CXX) \
 		GREP="`which grep`" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
@@ -873,7 +911,7 @@ $(HTTPD_OBJDIR)/.configured: $(HTTPD_OBJDIR)/.retrieved \
 		--with-apr="$(PREFIX)/apr/bin/apr-1-config" \
 		--with-apr-util="$(PREFIX)/apr/bin/apu-1-config"
 	cd $(HTTPD_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS) -DAPR_POOL_DEBUG" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS) -DAPR_POOL_DEBUG" \
 		CC=$(CC) CXX=$(CXX) \
 		GREP="`which grep`" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
@@ -914,6 +952,7 @@ $(HTTPD_CONF):
 	echo >>$@.tmp 'LoadModule authn_file_module modules/mod_authn_file.so'
 	echo >>$@.tmp 'LoadModule authz_core_module modules/mod_authz_core.so'
 	echo >>$@.tmp 'LoadModule authz_user_module modules/mod_authz_user.so'
+	echo >>$@.tmp 'LoadModule authz_host_module modules/mod_authz_host.so'
 	echo >>$@.tmp 'LoadModule authz_groupfile_module modules/mod_authz_groupfile.so'
 	echo >>$@.tmp 'LoadModule auth_basic_module modules/mod_auth_basic.so'
 	echo >>$@.tmp 'LoadModule dav_module modules/mod_dav.so'
@@ -928,7 +967,8 @@ $(HTTPD_CONF):
 	echo >>$@.tmp '<Location /repos>'
 	echo >>$@.tmp '    DAV svn'
 	echo >>$@.tmp '    SVNPath /tmp/svn-sandbox/repos'
-	echo >>$@.tmp '    Require ip localhost'
+	echo >>$@.tmp '    Require ip 127.0.0.1'
+	echo >>$@.tmp '    Require ip ::1'
 	echo >>$@.tmp '</Location>'
 	mv -f $@.tmp $@
 
@@ -972,7 +1012,8 @@ $(NEON_OBJDIR)/.configured: $(NEON_OBJDIR)/.retrieved
 		chmod +x $(NEON_OBJDIR)/krb5-config; \
 	fi
 	cd $(NEON_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`" \
 		CC=$(CC) CXX=$(CXX) \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
 		$(NEON_SRCDIR)/configure \
@@ -1038,7 +1079,7 @@ $(SERF_OBJDIR)/.compiled: $(SERF_OBJDIR)/.retrieved \
 	$(APR_UTIL_OBJDIR)/.installed
 	cd $(SERF_SRCDIR) && \
 		scons -j${MAKE_JOBS} DEBUG=1 \
-			CFLAGS="-O0 -g $(PROFILE_CFLAGS) -fPIC -DAPR_POOL_DEBUG" \
+			CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS) -fPIC -DAPR_POOL_DEBUG" \
 			CC=$(CC) CXX=$(CXX) \
 			APR=$(PREFIX)/apr \
 			APU=$(PREFIX)/apr \
@@ -1093,7 +1134,8 @@ endif
 # configure sqlite
 $(SQLITE_OBJDIR)/.configured: $(SQLITE_OBJDIR)/.retrieved
 	cd $(SQLITE_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
 		CC=$(CC) CXX=$(CXX) \
 		$(SQLITE_SRCDIR)/configure \
@@ -1131,6 +1173,7 @@ $(DISTDIR)/$(CYRUS_SASL_DIST):
 	cd $(DISTDIR) && $(FETCH_CMD) $(CYRUS_SASL_URL)
 
 $(CYRUS_SASL_OBJDIR)/lib_md5.patch:
+	mkdir -p $(dir $@)
 	echo 'Index: lib/md5.c' > $@
 	echo '--- lib/md5.c.orig' >> $@
 	echo '+++ lib/md5.c' >> $@
@@ -1165,6 +1208,7 @@ $(CYRUS_SASL_OBJDIR)/lib_md5.patch:
 	echo ' 			 const unsigned char *key,' >> $@
 	
 $(CYRUS_SASL_OBJDIR)/saslauthd_md5.patch:
+	mkdir -p $(dir $@)
 	echo 'Index: saslauthd/md5.c' >> $@
 	echo '--- saslauthd/md5.c.orig' >> $@
 	echo '+++ saslauthd/md5.c' >> $@
@@ -1236,7 +1280,7 @@ endif
 $(CYRUS_SASL_OBJDIR)/.configured: $(CYRUS_SASL_OBJDIR)/.retrieved \
 	$(BDB_OBJDIR)/.installed $(SQLITE_OBJDIR)/.installed
 	cd $(CYRUS_SASL_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
 		CC=$(CC) CXX=$(CXX) MAKE=$(MAKE) \
 		GREP="`which grep`" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
@@ -1290,7 +1334,8 @@ $(LIBMAGIC_OBJDIR)/.retrieved: $(DISTDIR)/$(LIBMAGIC_DIST)
 # configure libmagic
 $(LIBMAGIC_OBJDIR)/.configured: $(LIBMAGIC_OBJDIR)/.retrieved
 	cd $(LIBMAGIC_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`"\
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`"\
 		CC=$(CC) CXX=$(CXX) \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
 		$(LIBMAGIC_SRCDIR)/configure \
@@ -1422,7 +1467,8 @@ endif
 # configure ruby
 $(RUBY_OBJDIR)/.configured: $(RUBY_OBJDIR)/.retrieved
 	cd $(RUBY_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`"\
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`"\
 		CC=$(CC) CXX=$(CXX) \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
 		$(RUBY_SRCDIR)/configure \
@@ -1473,7 +1519,8 @@ $(BZ2_OBJDIR)/.retrieved: $(DISTDIR)/$(BZ2_DIST)
 # compile bz2
 $(BZ2_OBJDIR)/.compiled: $(BZ2_OBJDIR)/.retrieved
 	(cd $(BZ2_SRCDIR) && env MAKEFLAGS= make CC=$(CC) CXX=$(CXX) \
-		CFLAGS="-g $(PROFILE_CFLAGS) -fPIC" -j${MAKE_JOBS})
+		CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS) -fPIC" \
+		-j${MAKE_JOBS})
 	touch $@
 
 # install bz2
@@ -1557,8 +1604,9 @@ $(PYTHON_OBJDIR)/.configured: $(PYTHON_OBJDIR)/.retrieved \
 	$(BZ2_OBJDIR)/.installed
 	if [ "`uname`" = "OpenBSD" ]; then cd $(PYTHON_SRCDIR) && autoconf; fi
 	cd $(PYTHON_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`" \
-		CC=$(CC) CXX=$(CXX) \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`" \
+		CC=$(CC) CXX=$(CXX) OPT="" \
 		CPPFLAGS="-I$(PREFIX)/bz2/include" \
 		LDFLAGS="-Wl,-rpath=$(PREFIX)/python/lib -L$(PREFIX)/bz2/lib" \
 		LD_LIBRARY_PATH="$(LD_LIBRARY_PATH):$(PREFIX)/python/lib:$$LD_LIBRARY_PATH" \
@@ -1635,8 +1683,9 @@ endif
 $(PYTHON2_OBJDIR)/.configured: $(PYTHON2_OBJDIR)/.retrieved \
 	$(BZ2_OBJDIR)/.installed
 	cd $(PYTHON2_OBJDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`" \
-		CC=$(CC) CXX=$(CXX) \
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`" \
+		CC=$(CC) CXX=$(CXX) OPT="" \
 		CPPFLAGS="-I$(PREFIX)/bz2/include" \
 		LDFLAGS="-Wl,-rpath=$(PREFIX)/python2/lib -L$(PREFIX)/bz2/lib" \
 		LD_LIBRARY_PATH="$(LD_LIBRARY_PATH):$(PREFIX)/python2/lib:$$LD_LIBRARY_PATH" \
@@ -1724,13 +1773,17 @@ $(GETTEXT_OBJDIR)/.retrieved: $(DISTDIR)/$(GETTEXT_DIST)
 	$(call do_check_sha256,$(GETTEXT_DIST))
 	[ -d $(GETTEXT_OBJDIR) ] || mkdir -p $(GETTEXT_OBJDIR)
 	xzcat $(DISTDIR)/$(GETTEXT_DIST) | tar -C $(SRCDIR) -xf -
+	# Workaround for old compilers which do not inline properly (gcc 4.8):
+	sed -i -e 's/GL_STRING_DESC_INLINE/static/' \
+		$(GETTEXT_SRCDIR)/gettext-tools/gnulib-lib/xstring-desc.h
 	touch $@
 
 # (gettext won't compile outside its source tree)
 # configure gettext
 $(GETTEXT_OBJDIR)/.configured: $(GETTEXT_OBJDIR)/.retrieved
 	cd $(GETTEXT_SRCDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`"\
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`"\
 		CC=$(CC) CXX=$(CXX) \
 		LDFLAGS="-L$(PREFIX)/iconv/lib" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \
@@ -1837,7 +1890,8 @@ endif
 $(SWIG_OBJDIR)/.configured: $(SWIG_OBJDIR)/.retrieved
 ifneq ($(SWIG_VER),)
 	cd $(SWIG_SRCDIR) \
-		&& env CFLAGS="-g $(PROFILE_CFLAGS)" GREP="`which grep`"\
+		&& env CFLAGS="$(DEFAULT_CFLAGS) $(PROFILE_CFLAGS)" \
+		GREP="`which grep`"\
 		CC=$(CC) CXX=$(CXX) \
 		LDFLAGS="-L$(PREFIX)/iconv/lib" \
 		PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) \

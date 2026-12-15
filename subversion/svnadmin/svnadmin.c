@@ -159,7 +159,8 @@ enum svnadmin__cmdline_options_t
     svnadmin__normalize_props,
     svnadmin__exclude,
     svnadmin__include,
-    svnadmin__glob
+    svnadmin__glob,
+    svnadmin__show_item
   };
 
 /* Option codes and descriptions.
@@ -298,6 +299,12 @@ static const apr_getopt_option_t options_table[] =
         "                             Character '/' is not treated specially, so\n"
         "                             pattern /*/foo matches paths /a/foo and /a/b/foo.") },
 
+    {"show-item", svnadmin__show_item, 1,
+     N_("print only the item identified by ARG")},
+
+    {"verbose", 'v', 0,
+     N_("print subcommand descriptions")},
+
     {NULL}
   };
 
@@ -305,9 +312,10 @@ static const apr_getopt_option_t options_table[] =
 /* Array of available subcommands.
  * The entire list must be terminated with an entry of nulls.
  */
-static const svn_opt_subcommand_desc3_t cmd_table[] =
+static const svn_opt_subcommand_desc4_t cmd_table[] =
 {
-  {"build-repcache", subcommand_build_repcache, {0}, {N_(
+  {"build-repcache", "Rebuild the representation cache.",
+    subcommand_build_repcache, {0}, {N_(
     "usage: svnadmin build-repcache REPOS_PATH [-r LOWER[:UPPER]]\n"
     "\n"), N_(
     "Add missing entries to the representation cache for the repository\n"
@@ -317,7 +325,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 'q', 'M'} },
 
-  {"crashtest", subcommand_crashtest, {0}, {N_(
+  {"crashtest", "Simulate a process that crashes.",
+    subcommand_crashtest, {0}, {N_(
     "usage: svnadmin crashtest REPOS_PATH\n"
     "\n"), N_(
     "Open the repository at REPOS_PATH, then abort, thus simulating\n"
@@ -325,20 +334,20 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"create", subcommand_create, {0}, {N_(
+  {"create", "Create a new, empty repository.",
+    subcommand_create, {0}, {N_(
     "usage: svnadmin create REPOS_PATH\n"
-    "\n"), N_(
-    "Create a new, empty repository at REPOS_PATH.\n"
-   )},
+    )},
    {svnadmin__bdb_txn_nosync, svnadmin__bdb_log_keep,
     svnadmin__config_dir, svnadmin__fs_type, svnadmin__compatible_version,
     svnadmin__pre_1_4_compatible, svnadmin__pre_1_5_compatible,
     svnadmin__pre_1_6_compatible
     } },
 
-  {"delrevprop", subcommand_delrevprop, {0}, {N_(
+  {"delrevprop", "Delete a revision property.",
+    subcommand_delrevprop, {0}, {N_(
     "usage: 1. svnadmin delrevprop REPOS_PATH -r REVISION NAME\n"
-    "                   2. svnadmin delrevprop REPOS_PATH -t TXN NAME\n"
+    "       2. svnadmin delrevprop REPOS_PATH -t TXN NAME\n"
     "\n"), N_(
     "1. Delete the property NAME on revision REVISION.\n"
     "\n"), N_(
@@ -355,7 +364,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__use_post_revprop_change_hook},
    { {'r', "specify revision number ARG"} } },
 
-  {"deltify", subcommand_deltify, {0}, {N_(
+  {"deltify", "Deltify changed paths in a revision range.",
+    subcommand_deltify, {0}, {N_(
     "usage: svnadmin deltify [-r LOWER[:UPPER]] REPOS_PATH\n"
     "\n"), N_(
     "Run over the requested revision range, performing predecessor delti-\n"
@@ -366,7 +376,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 'q', 'M'} },
 
-  {"dump", subcommand_dump, {0}, {N_(
+  {"dump", "Dump the contents of the filesystem to stdout.",
+    subcommand_dump, {0}, {N_(
     "usage: svnadmin dump REPOS_PATH [-r LOWER[:UPPER] [--incremental]]\n"
     "\n"), N_(
     "Dump the contents of filesystem to stdout in a 'dumpfile'\n"
@@ -387,7 +398,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    svnadmin__exclude, svnadmin__include, svnadmin__glob },
   {{'F', N_("write to file ARG instead of stdout")}} },
 
-  {"dump-revprops", subcommand_dump_revprops, {0}, {N_(
+  {"dump-revprops", "Dump the revision properties of filesystem to stdout.",
+    subcommand_dump_revprops, {0}, {N_(
     "usage: svnadmin dump-revprops REPOS_PATH [-r LOWER[:UPPER]]\n"
     "\n"), N_(
     "Dump the revision properties of filesystem to stdout in a 'dumpfile'\n"
@@ -399,9 +411,10 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
   {'r', 'q', 'F'},
   {{'F', N_("write to file ARG instead of stdout")}} },
 
-  {"freeze", subcommand_freeze, {0}, {N_(
+  {"freeze", "Prevent commits to the repository while running an arbitary program.",
+    subcommand_freeze, {0}, {N_(
     "usage: 1. svnadmin freeze REPOS_PATH -- PROGRAM [ARG...]\n"
-    "               2. svnadmin freeze -F FILE -- PROGRAM [ARG...]\n"
+    "       2. svnadmin freeze -F FILE -- PROGRAM [ARG...]\n"
     "\n"), N_(
     "1. Run PROGRAM passing ARGS while holding a write-lock on REPOS_PATH.\n"
     "   Allows safe use of third-party backup tools on a live repository.\n"
@@ -416,47 +429,66 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    {'F'},
    {{'F', N_("read repository paths from file ARG")}} },
 
-  {"help", subcommand_help, {"?", "h"}, {N_(
+  {"help", "Describe the usage of this program or its subcommands.",
+    subcommand_help, {"?", "h"}, {N_(
     "usage: svnadmin help [SUBCOMMAND...]\n"
-    "\n"), N_(
-    "Describe the usage of this program or its subcommands.\n"
    )},
-   {0} },
+   {'v'} },
 
-  {"hotcopy", subcommand_hotcopy, {0}, {N_(
+  {"hotcopy", "Make a hot copy of a repository.",
+    subcommand_hotcopy, {0}, {N_(
     "usage: svnadmin hotcopy REPOS_PATH NEW_REPOS_PATH\n"
     "\n"), N_(
-    "Make a hot copy of a repository.\n"
     "If --incremental is passed, data which already exists at the destination\n"
     "is not copied again.  Incremental mode is implemented for FSFS repositories.\n"
    )},
    {svnadmin__clean_logs, svnadmin__incremental, 'q'} },
 
-  {"info", subcommand_info, {0}, {N_(
+  {"info", "Print information about the repository.",
+    subcommand_info, {0}, {N_(
     "usage: svnadmin info REPOS_PATH\n"
-    "\n"), N_(
-    "Print information about the repository at REPOS_PATH.\n"
    )},
-   {0} },
+   {svnadmin__show_item},
+   {{svnadmin__show_item, N_("print only the item identified by ARG:\n"
+                      "                             "
+                      "   'uuid'       repository UUID\n"
+                      "                             "
+                      "   'revisions'  the amount of revisions\n"
+                      "                             "
+                      "   'repos-format'\n"
+                      "                             "
+                      "                repository format\n"
+                      "                             "
+                      "   'repos-compatible-version'\n"
+                      "                             "
+                      "                compatible with version\n"
+                      "                             "
+                      "   'fs-type'    filesystem type\n"
+                      "                             "
+                      "   'fs-format'  filesystem format\n"
+                      "                             "
+                      "   'config-file'\n"
+                      "                             "
+                      "                configuration files\n")}},
+  },
 
-  {"list-dblogs", subcommand_list_dblogs, {0}, {N_(
+  {"list-dblogs", "List all Berkeley DB log files.",
+    subcommand_list_dblogs, {0}, {N_(
     "usage: svnadmin list-dblogs REPOS_PATH\n"
-    "\n"), N_(
-    "List all Berkeley DB log files.\n"
     "\n"), N_(
     "WARNING: Modifying or deleting logfiles which are still in use\n"
     "will cause your repository to be corrupted.\n"
    )},
    {0} },
 
-  {"list-unused-dblogs", subcommand_list_unused_dblogs, {0}, {N_(
+  {"list-unused-dblogs", "List unused Berkeley DB log files.",
+    subcommand_list_unused_dblogs, {0}, {N_(
     "usage: svnadmin list-unused-dblogs REPOS_PATH\n"
-    "\n"), N_(
-    "List unused Berkeley DB log files.\n"
    )},
    {0} },
 
-  {"load", subcommand_load, {0}, {N_(
+  {"load", "Read a repository dump stream from stdin.",
+    subcommand_load, {0}, {N_(
     "usage: svnadmin load REPOS_PATH\n"
     "\n"), N_(
     "Read a 'dumpfile'-formatted stream from stdin, committing\n"
@@ -474,7 +506,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__no_flush_to_disk, 'F'},
    {{'F', N_("read from file ARG instead of stdin")}} },
 
-  {"load-revprops", subcommand_load_revprops, {0}, {N_(
+  {"load-revprops", "Read the revision properties of filesystem from stdin.",
+    subcommand_load_revprops, {0}, {N_(
     "usage: svnadmin load-revprops REPOS_PATH\n"
     "\n"), N_(
     "Read a 'dumpfile'-formatted stream from stdin, setting the revision\n"
@@ -487,7 +520,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__bypass_prop_validation, svnadmin__no_flush_to_disk, 'F'},
    {{'F', N_("read from file ARG instead of stdin")}} },
 
-  {"lock", subcommand_lock, {0}, {N_(
+  {"lock", "Lock path in the repository directly.",
+    subcommand_lock, {0}, {N_(
     "usage: svnadmin lock REPOS_PATH PATH USERNAME COMMENT-FILE [TOKEN]\n"
     "\n"), N_(
     "Lock PATH by USERNAME setting comments from COMMENT-FILE.\n"
@@ -496,7 +530,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
   {svnadmin__bypass_hooks, 'q'} },
 
-  {"lslocks", subcommand_lslocks, {0}, {N_(
+  {"lslocks", "Print descriptions of all locks.",
+    subcommand_lslocks, {0}, {N_(
     "usage: svnadmin lslocks REPOS_PATH [PATH-IN-REPOS]\n"
     "\n"), N_(
     "Print descriptions of all locks on or under PATH-IN-REPOS (which,\n"
@@ -504,7 +539,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"lstxns", subcommand_lstxns, {0}, {N_(
+  {"lstxns", "Print the names of all uncommitted transactions.",
+    subcommand_lstxns, {0}, {N_(
     "usage: svnadmin lstxns REPOS_PATH\n"
     "\n"), N_(
     "Print the names of uncommitted transactions. With -rN skip the output\n"
@@ -515,7 +551,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    {'r'},
    { {'r', "transaction base revision ARG"} } },
 
-  {"pack", subcommand_pack, {0}, {N_(
+  {"pack", "Possibly compact the repository into a more efficient storage model.",
+    subcommand_pack, {0}, {N_(
     "usage: svnadmin pack REPOS_PATH\n"
     "\n"), N_(
     "Possibly compact the repository into a more efficient storage model.\n"
@@ -523,17 +560,18 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'q', 'M'} },
 
-  {"recover", subcommand_recover, {0}, {N_(
+  {"recover", "Run the recovery procedure on a repository.",
+    subcommand_recover, {0}, {N_(
     "usage: svnadmin recover REPOS_PATH\n"
     "\n"), N_(
-    "Run the recovery procedure on a repository.  Do this if you've\n"
-    "been getting errors indicating that recovery ought to be run.\n"
-    "Berkeley DB recovery requires exclusive access and will\n"
+    "Do this if you've been getting errors indicating that recovery ought\n"
+    "to be run. Berkeley DB recovery requires exclusive access and will\n"
     "exit if the repository is in use by another process.\n"
    )},
    {svnadmin__wait} },
 
-  {"rev-size", subcommand_rev_size, {0}, {N_(
+  {"rev-size", "Measure the size of a specific revision on disk.",
+    subcommand_rev_size, {0}, {N_(
     "usage: svnadmin rev-size REPOS_PATH -r REVISION\n"
     "\n"), N_(
     "Print the total size in bytes of the representation on disk of\n"
@@ -545,21 +583,22 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    { {'r', "specify revision number ARG"},
      {'q', "print only the size and a newline"} }, },
 
-  {"rmlocks", subcommand_rmlocks, {0}, {N_(
+  {"rmlocks", "Remove repository lock.",
+    subcommand_rmlocks, {0}, {N_(
     "usage: svnadmin rmlocks REPOS_PATH LOCKED_PATH...\n"
     "\n"), N_(
     "Unconditionally remove lock from each LOCKED_PATH.\n"
-   )},
+    )},
    {'q'} },
 
-  {"rmtxns", subcommand_rmtxns, {0}, {N_(
+  {"rmtxns", "Delete the named transaction(s).",
+    subcommand_rmtxns, {0}, {N_(
     "usage: svnadmin rmtxns REPOS_PATH TXN_NAME...\n"
-    "\n"), N_(
-    "Delete the named transaction(s).\n"
    )},
    {'q'} },
 
-  {"setlog", subcommand_setlog, {0}, {N_(
+  {"setlog", "Set the log message on a revision.",
+    subcommand_setlog, {0}, {N_(
     "usage: svnadmin setlog REPOS_PATH -r REVISION FILE\n"
     "\n"), N_(
     "Set the log-message on revision REVISION to the contents of FILE.  Use\n"
@@ -575,9 +614,10 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    {'r', svnadmin__bypass_hooks},
    { {'r', "specify revision number ARG"} }, },
 
-  {"setrevprop", subcommand_setrevprop, {0}, {N_(
+  {"setrevprop", "Set a property on a revision.",
+    subcommand_setrevprop, {0}, {N_(
     "usage: 1. svnadmin setrevprop REPOS_PATH -r REVISION NAME FILE\n"
-    "                   2. svnadmin setrevprop REPOS_PATH -t TXN NAME FILE\n"
+    "       2. svnadmin setrevprop REPOS_PATH -t TXN NAME FILE\n"
     "\n"), N_(
     "1. Set the property NAME on revision REVISION to the contents of FILE.\n"
     "\n"), N_(
@@ -594,7 +634,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     svnadmin__use_post_revprop_change_hook},
    { {'r', "specify revision number ARG"} }, },
 
-  {"setuuid", subcommand_setuuid, {0}, {N_(
+  {"setuuid", "Reset the repository UUID.",
+    subcommand_setuuid, {0}, {N_(
     "usage: svnadmin setuuid REPOS_PATH [NEW_UUID]\n"
     "\n"), N_(
     "Reset the repository UUID for the repository located at REPOS_PATH.  If\n"
@@ -603,7 +644,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"unlock", subcommand_unlock, {0}, {N_(
+  {"unlock", "Unlock path in the repository directly.",
+    subcommand_unlock, {0}, {N_(
     "usage: svnadmin unlock REPOS_PATH LOCKED_PATH USERNAME TOKEN\n"
     "\n"), N_(
     "Unlock LOCKED_PATH (as USERNAME) after verifying that the token\n"
@@ -612,7 +654,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {svnadmin__bypass_hooks, 'q'} },
 
-  {"upgrade", subcommand_upgrade, {0}, {N_(
+  {"upgrade", "Upgrade a repository to the latest supported schema version.",
+    subcommand_upgrade, {0}, {N_(
     "usage: svnadmin upgrade REPOS_PATH\n"
     "\n"), N_(
     "Upgrade the repository located at REPOS_PATH to the latest supported\n"
@@ -628,15 +671,14 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {0} },
 
-  {"verify", subcommand_verify, {0}, {N_(
+  {"verify", "Verify the data stored in the repository.",
+    subcommand_verify, {0}, {N_(
     "usage: svnadmin verify REPOS_PATH\n"
-    "\n"), N_(
-    "Verify the data stored in the repository.\n"
    )},
    {'t', 'r', 'q', svnadmin__keep_going, 'M',
     svnadmin__check_normalization, svnadmin__metadata_only} },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
 
@@ -677,6 +719,8 @@ struct svnadmin_opt_state
   apr_array_header_t *exclude;                      /* --exclude */
   apr_array_header_t *include;                      /* --include */
   svn_boolean_t glob;                               /* --pattern */
+  const char *show_item;                            /* --show-item */
+  svn_boolean_t verbose;                            /* --verbose */
 
   const char *config_dir;    /* Overriding Configuration Directory */
 };
@@ -1633,10 +1677,10 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
   version_footer = svn_stringbuf_create(fs_desc_start, pool);
   SVN_ERR(svn_fs_print_modules(version_footer, pool));
 
-  SVN_ERR(svn_opt_print_help5(os, "svnadmin",
+  SVN_ERR(svn_opt_print_help6(os, "svnadmin",
                               opt_state ? opt_state->version : FALSE,
                               opt_state ? opt_state->quiet : FALSE,
-                              /*###opt_state ? opt_state->verbose :*/ FALSE,
+                              opt_state ? opt_state->verbose : FALSE,
                               version_footer->data,
                               header, cmd_table, options_table, NULL, NULL,
                               pool));
@@ -2380,39 +2424,164 @@ subcommand_hotcopy(apr_getopt_t *os, void *baton, apr_pool_t *pool)
                             feedback_stream, check_cancel, NULL, pool);
 }
 
-svn_error_t *
-subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
+typedef struct info_print_baton_t {
+  const char *path;
+  const char *uuid;
+  svn_revnum_t head_rev;
+  int repos_format;
+  apr_array_header_t *repos_capabilities;
+  const char *compat_version;
+  const char *fs_type;
+  int fs_format;
+  int shard_size;
+  long shards_packed;
+  long shards_full;
+  svn_boolean_t log_addressing;
+  apr_array_header_t *config_files;
+} info_print_baton_t;
+
+static svn_error_t *
+print_info(info_print_baton_t *info, apr_pool_t *pool)
+{
+  int i;
+
+  SVN_ERR(svn_cmdline_printf(pool, _("Path: %s\n"),
+                             svn_dirent_local_style(info->path, pool)));
+  SVN_ERR(svn_cmdline_printf(pool, _("UUID: %s\n"), info->uuid));
+  SVN_ERR(svn_cmdline_printf(pool, _("Revisions: %ld\n"), info->head_rev));
+  SVN_ERR(svn_cmdline_printf(pool, _("Repository Format: %d\n"),
+                             info->repos_format));
+  SVN_ERR(svn_cmdline_printf(pool, _("Compatible With Version: %s\n"),
+                             info->compat_version));
+
+  for (i = 0; i < info->repos_capabilities->nelts; i++)
+    {
+      const char *capability = APR_ARRAY_IDX(info->repos_capabilities, i,
+                                             const char *);
+      SVN_ERR(svn_cmdline_printf(pool, _("Repository Capability: %s\n"),
+                                 capability));
+    }
+
+  SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Type: %s\n"),
+                             info->fs_type));
+  SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Format: %d\n"),
+                             info->fs_format));
+
+  if (!strcmp(info->fs_type, SVN_FS_TYPE_FSFS))
+    {
+      if (info->shard_size)
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: yes\n")));
+      else
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: no\n")));
+
+      if (info->shard_size)
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shard Size: %d\n"),
+                                   info->shard_size));
+
+      /* Print packing statistics, if enabled on the FS. */
+      if (info->shard_size)
+        {
+          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shards Packed: %ld/%ld\n"),
+                                     info->shards_packed, info->shards_full));
+        }
+
+      if (info->log_addressing)
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: yes\n")));
+      else
+        SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: no\n")));
+    }
+  else if (!strcmp(info->fs_type, SVN_FS_TYPE_FSX))
+    {
+      SVN_ERR(svn_cmdline_printf(pool, _("FSX Shard Size: %d\n"),
+                                 info->shard_size));
+      SVN_ERR(svn_cmdline_printf(pool, _("FSX Shards Packed: %ld/%ld\n"),
+                                 info->shards_packed, info->shards_full));
+    }
+
+  for (i = 0; i < info->config_files->nelts; i++)
+    SVN_ERR(svn_cmdline_printf(pool, _("Configuration File: %s\n"),
+                               svn_dirent_local_style(
+                                 APR_ARRAY_IDX(info->config_files, i,
+                                               const char *),
+                                 pool)));
+
+  return SVN_NO_ERROR;
+}
+
+static svn_error_t *
+print_info_item(info_print_baton_t *info, const char *show_item,
+                apr_pool_t *pool)
+{
+  /* ### It doesn't really make sense to include 'path' here. It's not in
+   * ### 'svn info --show-item' either.
+   *
+   * ### 'Repository Capability' seems way to complecated and I don't see a
+   * ### scenario in which a user would want --show-item it.
+   *
+   * ### Do we want to display FSFS-specific information from here?
+   * */
+
+  if (strcmp(show_item, "uuid") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%s", info->uuid));
+  else if (strcmp(show_item, "revisions") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%ld", info->head_rev));
+  else if (strcmp(show_item, "repos-format") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%d", info->repos_format));
+  else if (strcmp(show_item, "repos-compatible-version") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%s", info->compat_version));
+  else if (strcmp(show_item, "fs-type") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%s", info->fs_type));
+  else if (strcmp(show_item, "fs-format") == 0)
+    SVN_ERR(svn_cmdline_printf(pool, "%d", info->fs_format));
+  else if (strcmp(show_item, "config-file") == 0)
+    {
+      int i;
+      for (i = 0; i < info->config_files->nelts; i++)
+        {
+          if (i != 0)
+            SVN_ERR(svn_cmdline_printf(pool, "\n"));
+          SVN_ERR(svn_cmdline_printf(pool, "%s",
+                                     svn_dirent_local_style(
+                                       APR_ARRAY_IDX(info->config_files, i,
+                                                     const char *),
+                                       pool)));
+        }
+    }
+  else
+    return svn_error_createf(
+        SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+        _("'%s' is not a valid value for --show-item"),
+        show_item);
+
+  return SVN_NO_ERROR;
+}
+
+svn_error_t *subcommand_info(apr_getopt_t *os, void *baton,
+                             apr_pool_t *pool)
 {
   struct svnadmin_opt_state *opt_state = baton;
   svn_repos_t *repos;
   svn_fs_t *fs;
-  int fs_format;
-  const char *uuid;
-  svn_revnum_t head_rev;
+  info_print_baton_t pb = { 0 };
 
   /* Expect no more arguments. */
   SVN_ERR(parse_args(NULL, os, 0, 0, pool));
 
   SVN_ERR(open_repos(&repos, opt_state->repository_path, opt_state, pool));
   fs = svn_repos_fs(repos);
-  SVN_ERR(svn_cmdline_printf(pool, _("Path: %s\n"),
-                             svn_dirent_local_style(svn_repos_path(repos, pool),
-                                                    pool)));
 
-  SVN_ERR(svn_fs_get_uuid(fs, &uuid, pool));
-  SVN_ERR(svn_cmdline_printf(pool, _("UUID: %s\n"), uuid));
+  pb.path = svn_repos_path(repos, pool);
 
-  SVN_ERR(svn_fs_youngest_rev(&head_rev, fs, pool));
-  SVN_ERR(svn_cmdline_printf(pool, _("Revisions: %ld\n"), head_rev));
+  SVN_ERR(svn_fs_get_uuid(fs, &pb.uuid, pool));
+  SVN_ERR(svn_fs_youngest_rev(&pb.head_rev, fs, pool));
+
   {
-    int repos_format, minor;
+    int minor;
     svn_version_t *repos_version, *fs_version;
-    SVN_ERR(svn_repos_info_format(&repos_format, &repos_version,
+    SVN_ERR(svn_repos_info_format(&pb.repos_format, &repos_version,
                                   repos, pool, pool));
-    SVN_ERR(svn_cmdline_printf(pool, _("Repository Format: %d\n"),
-                               repos_format));
 
-    SVN_ERR(svn_fs_info_format(&fs_format, &fs_version,
+    SVN_ERR(svn_fs_info_format(&pb.fs_format, &fs_version,
                                fs, pool, pool));
     /* fs_format will be printed later. */
 
@@ -2423,8 +2592,8 @@ subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
 
     minor = (repos_version->minor > fs_version->minor)
             ? repos_version->minor : fs_version->minor;
-    SVN_ERR(svn_cmdline_printf(pool, _("Compatible With Version: %d.%d.0\n"),
-                               SVN_VER_MAJOR, minor));
+
+    pb.compat_version = apr_psprintf(pool, "%d.%d.0", SVN_VER_MAJOR, minor);
   }
 
   {
@@ -2437,13 +2606,14 @@ subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
                                   svn_sort_compare_items_lexically,
                                   pool);
 
+    pb.repos_capabilities = apr_array_make(pool, capabilities->nelts,
+                                           sizeof(const char *));
+
     for (i = 0; i < capabilities->nelts; i++)
       {
         svn_sort__item_t *item = &APR_ARRAY_IDX(capabilities, i,
                                                 svn_sort__item_t);
-        const char *capability = item->key;
-        SVN_ERR(svn_cmdline_printf(pool, _("Repository Capability: %s\n"),
-                                   capability));
+        APR_ARRAY_PUSH(pb.repos_capabilities, const char *) = item->key;
       }
   }
 
@@ -2451,64 +2621,33 @@ subcommand_info(apr_getopt_t *os, void *baton, apr_pool_t *pool)
     const svn_fs_info_placeholder_t *info;
 
     SVN_ERR(svn_fs_info(&info, fs, pool, pool));
-    SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Type: %s\n"),
-                               info->fs_type));
-    SVN_ERR(svn_cmdline_printf(pool, _("Filesystem Format: %d\n"),
-                               fs_format));
+    pb.fs_type = info->fs_type;
+
     if (!strcmp(info->fs_type, SVN_FS_TYPE_FSFS))
       {
         const svn_fs_fsfs_info_t *fsfs_info = (const void *)info;
 
-        if (fsfs_info->shard_size)
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: yes\n")));
-        else
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Sharded: no\n")));
-
-        if (fsfs_info->shard_size)
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shard Size: %d\n"),
-                                     fsfs_info->shard_size));
-
-        /* Print packing statistics, if enabled on the FS. */
-        if (fsfs_info->shard_size)
-          {
-            const int shard_size = fsfs_info->shard_size;
-            const long shards_packed = fsfs_info->min_unpacked_rev / shard_size;
-            const long shards_full = (head_rev + 1) / shard_size;
-            SVN_ERR(svn_cmdline_printf(pool, _("FSFS Shards Packed: %ld/%ld\n"),
-                                       shards_packed, shards_full));
-          }
-
-        if (fsfs_info->log_addressing)
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: yes\n")));
-        else
-          SVN_ERR(svn_cmdline_printf(pool, _("FSFS Logical Addressing: no\n")));
+        pb.shards_packed = fsfs_info->min_unpacked_rev / fsfs_info->shard_size;
+        pb.shards_full = (pb.head_rev + 1) / fsfs_info->shard_size;
+        pb.shard_size = fsfs_info->shard_size;
+        pb.log_addressing = fsfs_info->log_addressing;
       }
     else if (!strcmp(info->fs_type, SVN_FS_TYPE_FSX))
       {
         const svn_fs_fsx_info_t *fsx_info = (const void *)info;
 
-        const int shard_size = fsx_info->shard_size;
-        const long shards_packed = fsx_info->min_unpacked_rev / shard_size;
-        long shards_full = (head_rev + 1) / shard_size;
-
-        SVN_ERR(svn_cmdline_printf(pool, _("FSX Shard Size: %d\n"),
-                                   shard_size));
-        SVN_ERR(svn_cmdline_printf(pool, _("FSX Shards Packed: %ld/%ld\n"),
-                                   shards_packed, shards_full));
+        pb.shards_packed = fsx_info->min_unpacked_rev / fsx_info->shard_size;
+        pb.shards_full = (pb.head_rev + 1) / fsx_info->shard_size;
+        pb.shard_size = fsx_info->shard_size;
       }
   }
 
-  {
-    apr_array_header_t *files;
-    int i;
+  SVN_ERR(svn_fs_info_config_files(&pb.config_files, fs, pool, pool));
 
-    SVN_ERR(svn_fs_info_config_files(&files, fs, pool, pool));
-    for (i = 0; i < files->nelts; i++)
-      SVN_ERR(svn_cmdline_printf(pool, _("Configuration File: %s\n"),
-                                 svn_dirent_local_style(
-                                   APR_ARRAY_IDX(files, i, const char *),
-                                   pool)));
-  }
+  if (opt_state->show_item)
+    SVN_ERR(print_info_item(&pb, opt_state->show_item, pool));
+  else
+    SVN_ERR(print_info(&pb, pool));
 
   /* 'svn info' prints an extra newline here, to support multiple targets.
      We'll do the same. */
@@ -3059,7 +3198,7 @@ sub_main(int *exit_code,
   svn_error_t *err;
   apr_status_t apr_err;
 
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   struct svnadmin_opt_state opt_state = { 0 };
   apr_getopt_t *os;
   int opt_id;
@@ -3294,6 +3433,12 @@ sub_main(int *exit_code,
       case svnadmin__glob:
         opt_state.glob = TRUE;
         break;
+      case svnadmin__show_item:
+        opt_state.show_item = apr_pstrdup(pool, utf8_opt_arg);
+        break;
+      case 'v':
+        opt_state.verbose = TRUE;
+        break;
       default:
         {
           SVN_ERR(subcommand_help(NULL, NULL, pool));
@@ -3308,7 +3453,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is subcommand_help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "help");
 
   /* If we're not running the `help' subcommand, then look for a
      subcommand in the first argument. */
@@ -3319,8 +3464,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", subcommand_help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, subcommand_help, {0}, {""},
                   {svnadmin__version,  /* must accept its own option */
                    'q',  /* --quiet */
                   } };
@@ -3340,7 +3485,7 @@ sub_main(int *exit_code,
         {
           const char *first_arg = os->argv[os->ind++];
 
-          subcommand = svn_opt_get_canonical_subcommand3(cmd_table, first_arg);
+          subcommand = svn_opt_get_canonical_subcommand4(cmd_table, first_arg);
           if (subcommand == NULL)
             {
               svn_error_clear(
@@ -3392,11 +3537,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, options_table, subcommand,
+            svn_opt_get_option_from_code4(opt_id, options_table, subcommand,
                                           pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')

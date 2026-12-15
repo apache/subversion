@@ -45,6 +45,7 @@
 
 #include "ra_svn.h"
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_string_private.h"
 #include "private/svn_dep_compat.h"
 #include "private/svn_error_private.h"

@@ -606,7 +606,7 @@ show_version(apr_pool_t *scratch_pool,
   version_footer = svn_stringbuf_create(ra_desc_start, scratch_pool);
   SVN_ERR(svn_ra_print_modules(version_footer, scratch_pool));
 
-  SVN_ERR(svn_opt_print_help5(NULL,
+  SVN_ERR(svn_opt_print_help6(NULL,
                               "svnbrowse",
                               TRUE /* print_version */,
                               opt_state->quiet,

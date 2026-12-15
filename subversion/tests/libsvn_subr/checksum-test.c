@@ -81,12 +81,40 @@ test_checksum_empty(apr_pool_t *pool)
     {
       svn_checksum_t *checksum;
       char data = '\0';
+      const char *actual_checksum_str;
 
       checksum = svn_checksum_empty_checksum(kind, pool);
       SVN_TEST_ASSERT(svn_checksum_is_empty_checksum(checksum));
 
       SVN_ERR(svn_checksum(&checksum, kind, &data, 0, pool));
       SVN_TEST_ASSERT(svn_checksum_is_empty_checksum(checksum));
+
+      actual_checksum_str = svn_checksum_to_cstring_display(checksum, pool);
+
+      switch (kind)
+        {
+        case svn_checksum_md5:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str,
+                                 "d41d8cd98f00b204e9800998ecf8427e");
+          break;
+
+        case svn_checksum_sha1:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str,
+                                 "da39a3ee5e6b4b0d3255bfef95601890afd80709");
+          break;
+
+        case svn_checksum_fnv1a_32:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str, "811c9dc5");
+          break;
+
+        case svn_checksum_fnv1a_32x4:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str, "cd6d9a85");
+          break;
+
+        default:
+          return svn_error_createf(SVN_ERR_TEST_FAILED, NULL,
+                                   "Unknown checksum kind '%d", kind);
+        }
     }
 
   return SVN_NO_ERROR;
@@ -308,6 +336,7 @@ test_checksummed_stream_read(apr_pool_t *pool)
       svn_stream_t *stream;
       svn_checksum_t *expected_checksum;
       svn_checksum_t *actual_checksum;
+      const char *actual_checksum_str;
       char buf[64];
       apr_size_t len;
 
@@ -323,6 +352,32 @@ test_checksummed_stream_read(apr_pool_t *pool)
       SVN_ERR(svn_checksum(&expected_checksum, kind,
                            str->data, str->len, pool));
       SVN_TEST_ASSERT(svn_checksum_match(expected_checksum, actual_checksum));
+
+      actual_checksum_str = svn_checksum_to_cstring_display(actual_checksum,
+                                                            pool);
+
+      switch (kind)
+        {
+        case svn_checksum_md5:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str, "ab56b4d92b40713acc5af89985d4b786");
+          break;
+
+        case svn_checksum_sha1:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str, "03de6c570bfe24bfc328ccd7ca46b76eadaf4334");
+          break;
+
+        case svn_checksum_fnv1a_32:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str, "749bcf08");
+          break;
+
+        case svn_checksum_fnv1a_32x4:
+          SVN_TEST_STRING_ASSERT(actual_checksum_str, "e13e78c4");
+          break;
+
+        default:
+          return svn_error_createf(SVN_ERR_TEST_FAILED, NULL,
+                                   "Unknown checksum kind '%d", kind);
+        }
     }
 
   return SVN_NO_ERROR;
@@ -366,55 +421,6 @@ test_checksummed_stream_reset(apr_pool_t *pool)
 }
 
 static svn_error_t *
-do_bench_test(apr_size_t blocksize, svn_checksum_kind_t kind, apr_pool_t *pool)
-{
-  svn_checksum_ctx_t *ctx = svn_checksum_ctx_create(kind, pool);
-  svn_checksum_t *checksum;
-  char *buf = apr_palloc(pool, blocksize);
-  apr_time_t start;
-  apr_size_t count = 0;
-  apr_uint32_t seed = 67;
-  apr_size_t i;
-  apr_interval_time_t elapsed;
-
-  for (i = 0; i < blocksize; i++)
-    buf[i] = (char)svn_test_rand(&seed);
-
-  start = apr_time_now();
-
-  do
-  {
-      SVN_ERR(svn_checksum_update(ctx, buf, blocksize));
-      count++;
-      elapsed = apr_time_now() - start;
-  } while (elapsed < apr_time_from_sec(1));
-
-  SVN_ERR(svn_checksum_final(&checksum, ctx, pool));
-
-  {
-    apr_size_t bytes_in_gb = 1024 * 1024 * 1024;
-    double elapsed_sec = (double)elapsed / apr_time_from_sec(1);
-    double gb_per_sec =
-      (double)count * blocksize /(bytes_in_gb * elapsed_sec);
-
-    /* Calling svn_checksum_serialize() is the simplest way to stringify
-     * checksum kind yet, although it also includes extra information such as
-     * the digest itself. */
-    const char *checksum_str = svn_checksum_serialize(checksum, pool, pool);
-
-    fprintf(stderr,
-            "%s: processed "
-            "%" APR_SIZE_T_FMT " blocks of "
-            "%" APR_SIZE_T_FMT " bytes in "
-            "%" APR_TIME_T_FMT "ms (%.2f GB/s)\n",
-            checksum_str, count, blocksize, apr_time_as_msec(elapsed),
-            gb_per_sec);
-  }
-
-  return SVN_NO_ERROR;
-}
-
-static svn_error_t *
 test_checksum_ctx_no_updates(apr_pool_t *pool)
 {
   svn_checksum_kind_t kind;
@@ -433,30 +439,6 @@ test_checksum_ctx_no_updates(apr_pool_t *pool)
 
       SVN_TEST_INT_ASSERT(svn_checksum_match(checksum1, checksum2), TRUE);
     }
-
-  return SVN_NO_ERROR;
-}
-
-static svn_error_t *
-test_checksum_performance(apr_pool_t *pool)
-{
-  SVN_ERR(do_bench_test(/* 16 KB */ 16 * (1 << 10),
-                        svn_checksum_sha1, pool));
-  SVN_ERR(do_bench_test(/* 1 MB  */  1 * (1 << 20),
-                        svn_checksum_sha1, pool));
-  SVN_ERR(do_bench_test(/* 64 MB */ 64 * (1 << 20),
-                        svn_checksum_sha1, pool));
-  SVN_ERR(do_bench_test(/* 16 B  */ 16,
-                        svn_checksum_sha1, pool));
-
-  SVN_ERR(do_bench_test(/* 16 KB */ 16 * (1 << 10),
-                        svn_checksum_md5, pool));
-  SVN_ERR(do_bench_test(/* 1 MB  */  1 * (1 << 20),
-                        svn_checksum_md5, pool));
-  SVN_ERR(do_bench_test(/* 64 MB */ 64 * (1 << 20),
-                        svn_checksum_md5, pool));
-  SVN_ERR(do_bench_test(/* 16 B  */ 16,
-                        svn_checksum_md5, pool));
 
   return SVN_NO_ERROR;
 }
@@ -486,8 +468,6 @@ static struct svn_test_descriptor_t test_funcs[] =
                    "read from checksummed stream"),
     SVN_TEST_PASS2(test_checksummed_stream_reset,
                    "reset checksummed stream"),
-    SVN_TEST_PASS2(test_checksum_performance,
-                   "test checksum performance"),
     SVN_TEST_PASS2(test_checksum_ctx_no_updates,
                    "test checksum context without updates"),
     SVN_TEST_NULL

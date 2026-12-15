@@ -277,6 +277,7 @@ typedef struct svn_cl__opt_state_t
   } viewspec;                     /* value of --x-viewspec */
   svn_version_t *compatible_version; /* working copy compatibility version */
   svn_boolean_t store_pristine;
+  const char *output_file;
 } svn_cl__opt_state_t;
 
 /* Conflict stats for operations such as update and merge. */
@@ -431,7 +432,7 @@ svn_opt_subcommand_t
 
 
 /* See definition in svn.c for documentation. */
-extern const svn_opt_subcommand_desc3_t *svn_cl__cmd_table;
+extern const svn_opt_subcommand_desc4_t *svn_cl__cmd_table;
 
 /* See definition in svn.c for documentation. */
 extern const int svn_cl__global_options[];

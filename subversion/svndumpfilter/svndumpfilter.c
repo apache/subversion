@@ -539,7 +539,14 @@ new_node_record(void **node_baton,
       nb->has_prop_delta = FALSE;
       nb->has_text_delta = FALSE;
       nb->writing_begun = FALSE;
-      nb->tcl = tcl ? svn__atoui64(tcl) : 0;
+      if (tcl)
+        {
+          SVN_ERR(svn_cstring_strtoi64(&nb->tcl, tcl, 0, APR_INT64_MAX, 10));
+        }
+      else
+        {
+          nb->tcl = 0;
+        }
       nb->headers = svn_repos__dumpfile_headers_create(pool);
       nb->props = svn_stringbuf_create_empty(pool);
       nb->node_path = apr_pstrdup(pool, node_path);
@@ -947,6 +954,9 @@ static const apr_getopt_option_t options_table[] =
     {NULL,            '?', 0,
      N_("show help on a subcommand")},
 
+    {"verbose",       'v', 0,
+     N_("print subcommand descriptions")},
+
     {"version",            svndumpfilter__version, 0,
      N_("show program version information") },
     {"quiet",              svndumpfilter__quiet, 0,
@@ -978,10 +988,10 @@ static const apr_getopt_option_t options_table[] =
 /* Array of available subcommands.
  * The entire list must be terminated with an entry of nulls.
  */
-static const svn_opt_subcommand_desc3_t cmd_table[] =
+static const svn_opt_subcommand_desc4_t cmd_table[] =
   {
-    {"exclude", subcommand_exclude, {0}, {N_(
-        "Filter out nodes with given prefixes from dumpstream.\n"
+    {"exclude", "Filter out nodes with given prefixes from dumpstream.",
+      subcommand_exclude, {0}, {N_(
         "usage: svndumpfilter exclude PATH_PREFIX...\n"
      )},
      {svndumpfilter__drop_empty_revs, svndumpfilter__drop_all_empty_revs,
@@ -990,8 +1000,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
       svndumpfilter__preserve_revprops, svndumpfilter__quiet,
       svndumpfilter__glob} },
 
-    {"include", subcommand_include, {0}, {N_(
-        "Filter out nodes without given prefixes from dumpstream.\n"
+    {"include", "Filter out nodes without given prefixes from dumpstream.",
+      subcommand_include, {0}, {N_(
         "usage: svndumpfilter include PATH_PREFIX...\n"
      )},
      {svndumpfilter__drop_empty_revs, svndumpfilter__drop_all_empty_revs,
@@ -1000,13 +1010,13 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
       svndumpfilter__preserve_revprops, svndumpfilter__quiet,
       svndumpfilter__glob} },
 
-    {"help", subcommand_help, {"?", "h"}, {N_(
-        "Describe the usage of this program or its subcommands.\n"
+    {"help", "Describe the usage of this program or its subcommands.",
+      subcommand_help, {"?", "h"}, {N_(
         "usage: svndumpfilter help [SUBCOMMAND...]\n"
      )},
-     {0} },
+     {'v'} },
 
-    { NULL, NULL, {0}, {NULL}, {0} }
+    { NULL, NULL, NULL, {0}, {NULL}, {0} }
   };
 
 
@@ -1021,6 +1031,7 @@ struct svndumpfilter_opt_state
   svn_boolean_t drop_empty_revs;         /* --drop-empty-revs   */
   svn_boolean_t drop_all_empty_revs;     /* --drop-all-empty-revs */
   svn_boolean_t help;                    /* --help or -?        */
+  svn_boolean_t verbose;                 /* --verbose           */
   svn_boolean_t renumber_revs;           /* --renumber-revs     */
   svn_boolean_t preserve_revprops;       /* --preserve-revprops */
   svn_boolean_t skip_missing_merge_sources;
@@ -1084,10 +1095,10 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
       "\n"
       "Available subcommands:\n");
 
-  SVN_ERR(svn_opt_print_help5(os, "svndumpfilter",
+  SVN_ERR(svn_opt_print_help6(os, "svndumpfilter",
                               opt_state ? opt_state->version : FALSE,
                               opt_state ? opt_state->quiet : FALSE,
-                              /*###opt_state ? opt_state->verbose :*/ FALSE,
+                              opt_state ? opt_state->verbose : FALSE,
                               NULL, header, cmd_table, options_table,
                               NULL, NULL, pool));
 
@@ -1299,7 +1310,7 @@ sub_main(int *exit_code,
   svn_error_t *err;
   apr_status_t apr_err;
 
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   struct svndumpfilter_opt_state opt_state;
   apr_getopt_t *os;
   int opt_id;
@@ -1357,6 +1368,9 @@ sub_main(int *exit_code,
         case '?':
           opt_state.help = TRUE;
           break;
+        case 'v':
+          opt_state.verbose = TRUE;
+          break;
         case svndumpfilter__version:
           opt_state.version = TRUE;
           break;
@@ -1408,7 +1422,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is subcommand_help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "help");
 
   /* If we're not running the `help' subcommand, then look for a
      subcommand in the first argument. */
@@ -1419,8 +1433,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", subcommand_help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, subcommand_help, {0}, {""},
                   {svndumpfilter__version,  /* must accept its own option */
                    svndumpfilter__quiet,
                   } };
@@ -1441,7 +1455,7 @@ sub_main(int *exit_code,
         {
           const char *first_arg = os->argv[os->ind++];
 
-          subcommand = svn_opt_get_canonical_subcommand3(cmd_table, first_arg);
+          subcommand = svn_opt_get_canonical_subcommand4(cmd_table, first_arg);
           if (subcommand == NULL)
             {
               svn_error_clear(
@@ -1526,11 +1540,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, options_table, subcommand,
+            svn_opt_get_option_from_code4(opt_id, options_table, subcommand,
                                           pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')
