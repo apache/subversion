@@ -41,6 +41,7 @@
 #include "svn_utf.h"
 
 #include "opt.h"
+#include "private/svn_opt_private.h"
 #include "svn_private_config.h"
 
 
@@ -154,7 +155,9 @@ format_option(const char **string,
 
   /* We have a valid option which may or may not have a "short
      name" (a single-character alias for the long option). */
-  if (opt->optch <= 255)
+  if (opt->optch < SVN_OPT_FIRST_LONGOPT_ID
+      && opt->optch != SVN_OPT__REDIRECT_STDIN
+      && opt->optch != SVN_OPT__REDIRECT_STDERR)
     opts = apr_psprintf(pool, "-%c [--%s]", opt->optch, opt->name);
   else if (long_alias)
     opts = apr_psprintf(pool, "--%s [--%s]", opt->name, long_alias);

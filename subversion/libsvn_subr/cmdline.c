@@ -53,6 +53,7 @@
 
 #include "svn_cmdline.h"
 #include "svn_ctype.h"
+#include "svn_io.h"
 #include "svn_dso.h"
 #include "svn_dirent_uri.h"
 #include "svn_hash.h"
@@ -70,6 +71,7 @@
 #include "svn_subst.h"
 
 #include "private/svn_cmdline_private.h"
+#include "private/svn_opt_private.h"
 #include "private/svn_utf_private.h"
 #include "private/svn_sorts_private.h"
 #include "private/svn_string_private.h"
@@ -787,6 +789,105 @@ svn_cmdline__getopt_init(apr_getopt_t **os,
   return SVN_NO_ERROR;
 }
 
+static svn_error_t *redirect_stdin(const char *source, apr_pool_t *pool)
+{
+  apr_file_t *old_stdin, *new_stdin;
+  apr_status_t status;
+
+  SVN_ERR(svn_io_file_open(&new_stdin, source,
+                           APR_READ | APR_BINARY | APR_BUFFERED | APR_XTHREAD,
+                           APR_OS_DEFAULT, pool));
+
+  status = apr_file_open_stdin(&old_stdin, pool);
+  if (status == APR_SUCCESS)
+    status = apr_file_dup2(old_stdin, new_stdin, pool);
+  if (status != APR_SUCCESS)
+    return svn_error_create(status, NULL, NULL);
+
+  return SVN_NO_ERROR;
+}
+
+#define REDIRECT_OUTPUT_FLAGS                         \
+  (APR_WRITE | APR_APPEND | APR_CREATE | APR_TRUNCATE \
+   | APR_BINARY | APR_BUFFERED | APR_XTHREAD)
+
+static svn_error_t *redirect_stdout(const char *target, apr_pool_t *pool)
+{
+  apr_file_t *old_stdout, *new_stdout;
+  apr_status_t status;
+
+  SVN_ERR(svn_io_file_open(&new_stdout, target, REDIRECT_OUTPUT_FLAGS,
+                           APR_OS_DEFAULT, pool));
+
+  status = apr_file_open_stdout(&old_stdout, pool);
+  if (status == APR_SUCCESS)
+    status = apr_file_dup2(old_stdout, new_stdout, pool);
+  if (status != APR_SUCCESS)
+    return svn_error_create(status, NULL, NULL);
+
+  return SVN_NO_ERROR;
+}
+
+static svn_error_t *redirect_stderr(const char *target, apr_pool_t *pool)
+{
+  apr_file_t *old_stderr, *new_stderr;
+  apr_status_t status;
+
+  if (0 == strcmp(target, "-"))
+    {
+      status = apr_file_open_stdout(&new_stderr, pool);
+      if (status != APR_SUCCESS)
+        return svn_error_create(status, NULL, NULL);
+    }
+  else
+    SVN_ERR(svn_io_file_open(&new_stderr, target, REDIRECT_OUTPUT_FLAGS,
+                             APR_OS_DEFAULT, pool));
+
+  status = apr_file_open_stderr(&old_stderr, pool);
+  if (status == APR_SUCCESS)
+    status = apr_file_dup2(old_stderr, new_stderr, pool);
+  if (status != APR_SUCCESS)
+    return svn_error_create(status, NULL, NULL);
+
+  return SVN_NO_ERROR;
+}
+
+svn_error_t *
+svn_cmdline__handle_redirect(svn_boolean_t *redirect_handled,
+                             int opt_id, const char *opt_arg,
+                             apr_pool_t *pool)
+{
+  switch (opt_id)
+    {
+    case SVN_OPT__REDIRECT_STDIN:
+      if (0 == strcmp(opt_arg, "-"))
+        return svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+                                _("Can't redirect standard input from itself"));
+      SVN_ERR_W(redirect_stdin(opt_arg, pool),
+                _("While redirecting standard input"));
+      break;
+
+    case SVN_OPT__REDIRECT_STDOUT:
+      if (0 == strcmp(opt_arg, "-"))
+        return svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+                                _("Can't redirect standard output to itself"));
+      SVN_ERR_W(redirect_stdout(opt_arg, pool),
+                _("While redirecting standard output"));
+      break;
+
+    case SVN_OPT__REDIRECT_STDERR:
+      SVN_ERR_W(redirect_stderr(opt_arg, pool),
+                _("While redirecting standard error"));
+      break;
+
+    default:
+      *redirect_handled = FALSE;
+      return SVN_NO_ERROR;
+    }
+
+  *redirect_handled = TRUE;
+  return SVN_NO_ERROR;
+}
 
 void
 svn_cmdline__print_xml_prop(svn_stringbuf_t **outstr,

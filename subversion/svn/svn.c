@@ -56,6 +56,7 @@
 #include "shelf-cmd.h"
 
 #include "private/svn_cmdline_private.h"
+#include "private/svn_opt_private.h"
 #include "private/svn_subr_private.h"
 #include "private/svn_utf_private.h"
 
@@ -381,8 +382,6 @@ const apr_getopt_option_t svn_cl__options[] =
                        "                             "
                        "commands such as diff or revert. Default: 'yes'.")},
 
-  {"output", 'o', 1, N_("write to file ARG instead of stdout")},
-
   /* Long-opt Aliases
    *
    * These have NULL descriptions, but an option code that matches some
@@ -391,7 +390,10 @@ const apr_getopt_option_t svn_cl__options[] =
 
   {"cl",            opt_changelist, 1, NULL},
 
-  {0,               0, 0, 0},
+  /* Standard stream redirection options. */
+  SVN_OPT__REDIRECT_OPTION_DECLARATIONS,
+
+  {0,               0, 0, 0}
 };
 
 
@@ -417,7 +419,9 @@ const int svn_cl__global_options[] =
   opt_no_auth_cache, opt_non_interactive,
   opt_force_interactive, opt_trust_server_cert,
   opt_trust_server_cert_failures,
-  opt_config_dir, opt_config_options, 0
+  opt_config_dir, opt_config_options,
+  SVN_OPT__REDIRECT_OPTIONS,
+  0
 };
 
 static const svn_opt_subcommand_desc4_t
@@ -703,7 +707,7 @@ svn_cl__cmd_table_main[] =
      opt_internal_diff, 'x', opt_no_diff_added, opt_no_diff_deleted,
      opt_ignore_properties, opt_properties_only,
      opt_show_copies_as_adds, opt_notice_ancestry, opt_summarize, opt_changelist,
-     opt_force, opt_xml, opt_use_git_diff_format, opt_patch_compatible, 'o'},
+     opt_force, opt_xml, opt_use_git_diff_format, opt_patch_compatible},
     {{'N', N_("obsolete; same as --depth=files")}} },
 
   { "export", "Create an unversioned copy of a tree.",
@@ -2294,6 +2298,7 @@ sub_main(int *exit_code,
   os->interleave = 1;
   while (1)
     {
+      svn_boolean_t redirect_handled;
       const char *utf8_opt_arg;
 
       /* Parse the next option. */
@@ -2310,6 +2315,11 @@ sub_main(int *exit_code,
 
       /* Stash the option code in an array before parsing it. */
       APR_ARRAY_PUSH(received_opts, int) = opt_id;
+
+      SVN_ERR(svn_cmdline__handle_redirect(&redirect_handled,
+                                           opt_id, utf8_opt_arg, pool));
+      if (redirect_handled)
+        continue;
 
       switch (opt_id) {
       case 'l':
@@ -2747,9 +2757,6 @@ sub_main(int *exit_code,
                                    _("Unknown value '%s' for %s.\n"
                                      "Supported values: %s"),
                                    utf8_opt_arg, "--store-pristine", "yes, no");
-        break;
-      case 'o':
-        opt_state.output_file = apr_pstrdup(pool, utf8_opt_arg);
         break;
       default:
         /* Hmmm. Perhaps this would be a good place to squirrel away

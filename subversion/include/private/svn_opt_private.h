@@ -32,6 +32,7 @@
 #include <apr_getopt.h>
 
 #include "svn_error.h"
+#include "svn_opt.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -141,6 +142,38 @@ svn_opt_revision_range_t *
 svn_opt__revision_range_from_revnums(svn_revnum_t start_revnum,
                                      svn_revnum_t end_revnum,
                                      apr_pool_t *result_pool);
+
+/* Short options are single characters whose ordinals must be less than the
+   SVN_OPT_FIRST_LONGOPT_ID defined in svn_opt.h. The short option values for
+   standard input and error redirection are not in the ASCII subset, are not
+   valid UTF-8 lead bytes and and are not defined in any EBCDIC encoding.
+   We don't care about any other single- or multi-byte encodings. */
+#define SVN_OPT__REDIRECT_STDIN  ('\xfc')
+#define SVN_OPT__REDIRECT_STDOUT ('o')
+#define SVN_OPT__REDIRECT_STDERR ('\xfd')
+
+#define SVN_OPT__REDIRECT_OPTIONS \
+  SVN_OPT__REDIRECT_STDIN,        \
+  SVN_OPT__REDIRECT_STDOUT,       \
+  SVN_OPT__REDIRECT_STDERR
+
+/* apr_getopt_option_t initialization for standard stream redirection. */
+#define SVN_OPT__REDIRECT_OPTION_DECLARATIONS               \
+  {"input",  SVN_OPT__REDIRECT_STDIN,  1,                   \
+      N_("redirect standard input from file ARG\n"          \
+         "                             "                    \
+         "ARG must not be '-'")},                           \
+  {"output", SVN_OPT__REDIRECT_STDOUT, 1,                   \
+      N_("redirect standard output to file ARG\n"           \
+         "                             "                    \
+         "ARG must not be '-'")},                           \
+  {"errors", SVN_OPT__REDIRECT_STDERR, 1,                   \
+      N_("redirect standard error to file ARG\n"            \
+         "                             "                    \
+         "Redirect to the standard output if ARG is '-'")}, \
+  {"stdin",  SVN_OPT__REDIRECT_STDIN,  1, /*alias*/ NULL},  \
+  {"stdout", SVN_OPT__REDIRECT_STDOUT, 1, /*alias*/ NULL},  \
+  {"stderr", SVN_OPT__REDIRECT_STDERR, 1, /*alias*/ NULL}
 
 #ifdef __cplusplus
 }
