@@ -160,17 +160,17 @@ svn_opt__revision_range_from_revnums(svn_revnum_t start_revnum,
 /* apr_getopt_option_t initialization for standard stream redirection. */
 #define SVN_OPT__REDIRECT_OPTION_DECLARATIONS               \
   {"input",  SVN_OPT__REDIRECT_STDIN,  1,                   \
-      N_("redirect standard input from file ARG\n"          \
+      N_("redirect the standard input from file ARG\n"      \
          "                             "                    \
          "ARG must not be '-'")},                           \
   {"output", SVN_OPT__REDIRECT_STDOUT, 1,                   \
-      N_("redirect standard output to file ARG\n"           \
+      N_("redirect the standard output to file ARG\n"       \
          "                             "                    \
          "ARG must not be '-'")},                           \
   {"errors", SVN_OPT__REDIRECT_STDERR, 1,                   \
-      N_("redirect standard error to file ARG\n"            \
+      N_("redirect the standard error to file ARG\n"        \
          "                             "                    \
-         "Redirect to the standard output if ARG is '-'")}, \
+         "Use the standard output if ARG is '-'")},         \
   {"stdin",  SVN_OPT__REDIRECT_STDIN,  1, /*alias*/ NULL},  \
   {"stdout", SVN_OPT__REDIRECT_STDOUT, 1, /*alias*/ NULL},  \
   {"stderr", SVN_OPT__REDIRECT_STDERR, 1, /*alias*/ NULL}
