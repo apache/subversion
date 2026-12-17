@@ -32,6 +32,7 @@
 #include <apr_getopt.h>
 
 #include "svn_error.h"
+#include "svn_opt.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -141,6 +142,49 @@ svn_opt_revision_range_t *
 svn_opt__revision_range_from_revnums(svn_revnum_t start_revnum,
                                      svn_revnum_t end_revnum,
                                      apr_pool_t *result_pool);
+
+/* Short options are single characters whose ordinals must be less than the
+   SVN_OPT_FIRST_LONGOPT_ID defined in svn_opt.h. The short option values for
+   standard input and error redirection are not in the ASCII subset, are not
+   valid UTF-8 lead bytes and and are not defined in any EBCDIC encoding.
+   We don't care about any other single- or multi-byte encodings. */
+
+#define SVN_OPT__REDIRECT_STDIN  ('\xfc')
+#define SVN_OPT__REDIRECT_STDOUT ('o')
+#define SVN_OPT__REDIRECT_STDERR ('\xfd')
+
+#define SVN_OPT__REDIRECT_ALL \
+  SVN_OPT__REDIRECT_STDIN,    \
+  SVN_OPT__REDIRECT_STDOUT,   \
+  SVN_OPT__REDIRECT_STDERR
+
+/* apr_getopt_option_t initialization vectors for stream redirection. */
+
+#define SVN_OPT__DECLARE_REDIRECT_STDIN                   \
+  {"input",  SVN_OPT__REDIRECT_STDIN,  1,                 \
+      N_("redirect the standard input from file ARG\n"    \
+         "                             "                  \
+         "ARG must not be '-'")},                         \
+  {"stdin",  SVN_OPT__REDIRECT_STDIN,  1, /*alias*/ NULL}
+
+#define SVN_OPT__DECLARE_REDIRECT_STDOUT                  \
+  {"output", SVN_OPT__REDIRECT_STDOUT, 1,                 \
+      N_("redirect the standard output to file ARG\n"     \
+         "                             "                  \
+         "ARG must not be '-'")},                         \
+  {"stdout", SVN_OPT__REDIRECT_STDOUT, 1, /*alias*/ NULL}
+
+#define SVN_OPT__DECLARE_REDIRECT_STDERR                  \
+  {"errors", SVN_OPT__REDIRECT_STDERR, 1,                 \
+      N_("redirect the standard error to file ARG\n"      \
+         "                             "                  \
+         "Use the standard output if ARG is '-'")},       \
+  {"stderr", SVN_OPT__REDIRECT_STDERR, 1, /*alias*/ NULL}
+
+#define SVN_OPT__DECLARE_REDIRECT_ALL                     \
+  SVN_OPT__DECLARE_REDIRECT_STDIN,                        \
+  SVN_OPT__DECLARE_REDIRECT_STDOUT,                       \
+  SVN_OPT__DECLARE_REDIRECT_STDERR
 
 #ifdef __cplusplus
 }
