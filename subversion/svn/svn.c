@@ -391,7 +391,7 @@ const apr_getopt_option_t svn_cl__options[] =
   {"cl",            opt_changelist, 1, NULL},
 
   /* Standard stream redirection options. */
-  SVN_OPT__REDIRECT_OPTION_DECLARATIONS,
+  SVN_OPT__DECLARE_REDIRECT_ALL,
 
   {0,               0, 0, 0}
 };
@@ -420,7 +420,7 @@ const int svn_cl__global_options[] =
   opt_force_interactive, opt_trust_server_cert,
   opt_trust_server_cert_failures,
   opt_config_dir, opt_config_options,
-  SVN_OPT__REDIRECT_OPTIONS,
+  SVN_OPT__REDIRECT_ALL,
   0
 };
 
