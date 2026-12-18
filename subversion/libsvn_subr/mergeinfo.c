@@ -2138,7 +2138,10 @@ svn_mergeinfo__remove_prefix_from_catalog(svn_mergeinfo_catalog_t *out_catalog,
 {
   apr_hash_index_t *hi;
 
-  SVN_ERR_ASSERT(prefix_path[0] == '/');
+  if (*prefix_path == '/')
+    prefix_path++;
+
+  SVN_ERR_ASSERT(svn_relpath_is_canonical(prefix_path));
 
   *out_catalog = apr_hash_make(pool);
 
@@ -2148,7 +2151,10 @@ svn_mergeinfo__remove_prefix_from_catalog(svn_mergeinfo_catalog_t *out_catalog,
       svn_mergeinfo_t value = apr_hash_this_val(hi);
       const char *new_path;
 
-      new_path = svn_fspath__skip_ancestor(prefix_path, original_path);
+      if (*original_path == '/')
+        original_path++;
+
+      new_path = svn_relpath_skip_ancestor(prefix_path, original_path);
       SVN_ERR_ASSERT(new_path);
 
       svn_hash_sets(*out_catalog, new_path, value);

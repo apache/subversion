@@ -33,6 +33,10 @@
 #include "svn_props.h"
 #include "svn_pools.h"
 
+#include "private/svn_fspath.h"
+#include "private/svn_mergeinfo_private.h"
+#include "private/svn_subr_private.h"
+
 #include "ra_loader.h"
 
 /* Declarations of the init functions for the available RA libraries. */
@@ -966,6 +970,44 @@ svn_ra_get_inherited_props(svn_ra_session_t *session,
       session, inherited_props,
       svn_relpath_join(session_path, path, scratch_pool),
       revision, result_pool, scratch_pool));
+
+  return SVN_NO_ERROR;
+}
+
+svn_error_t *
+svn_ra_get_mergeinfo(svn_ra_session_t *session,
+                     svn_mergeinfo_catalog_t *catalog,
+                     const apr_array_header_t *paths,
+                     svn_revnum_t revision,
+                     svn_mergeinfo_inheritance_t inherit,
+                     svn_boolean_t include_descendants,
+                     apr_pool_t *pool)
+{
+  int i;
+  const char *session_path;
+  apr_array_header_t *abspaths =
+    apr_array_make(pool, 0, sizeof(const char *));
+  svn_mergeinfo_catalog_t tmp_catalog;
+
+  SVN_ERR(get_session_path(session, &session_path, pool));
+
+  for (i = 0; i < paths->nelts; i++)
+    {
+      const char *relative_path = APR_ARRAY_IDX(paths, i, const char *);
+      APR_ARRAY_PUSH(abspaths, const char *) =
+        svn_relpath_join(session_path, relative_path, pool);
+    }
+
+  SVN_ERR(svn_ra_get_mergeinfo2(session, &tmp_catalog, abspaths, revision,
+                                inherit, include_descendants, pool));
+
+  if (tmp_catalog && apr_hash_count(tmp_catalog) > 0)
+    SVN_ERR(svn_mergeinfo__remove_prefix_from_catalog(
+                    catalog, tmp_catalog,
+                    session_path,
+                    pool));
+  else
+    *catalog = NULL;
 
   return SVN_NO_ERROR;
 }

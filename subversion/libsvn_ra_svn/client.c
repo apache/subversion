@@ -1755,12 +1755,32 @@ static svn_error_t *ra_svn_get_mergeinfo(svn_ra_session_t *session,
   svn_ra_svn__list_t *mergeinfo_tuple;
   svn_ra_svn__item_t *elt;
   const char *path;
+  const char *common_ancestor;
+  const char *prefix;
 
-  paths = reparent_path_array(session, paths, pool);
+  for (i = 0; i < paths->nelts; i++)
+    {
+      path = APR_ARRAY_IDX(paths, i, const char *);
+
+      if (common_ancestor)
+        common_ancestor = svn_relpath_get_longest_ancestor(common_ancestor,
+                                                           path, pool);
+      else
+        common_ancestor = path;
+    }
+
+  SVN_ERR(reparent_repos_relpath(&prefix, session, common_ancestor,
+                                 pool, pool));
+
+  prefix = svn_uri_skip_ancestor(conn->repos_root,
+                                 parent->server_url->data,
+                                 pool);
+
   SVN_ERR(svn_ra_svn__write_tuple(conn, pool, "w((!", "get-mergeinfo"));
   for (i = 0; i < paths->nelts; i++)
     {
       path = APR_ARRAY_IDX(paths, i, const char *);
+      path = svn_relpath_join(prefix, path, pool);
       SVN_ERR(svn_ra_svn__write_cstring(conn, pool, path));
     }
   SVN_ERR(svn_ra_svn__write_tuple(conn, pool, "!)(?r)wb)", revision,
@@ -1794,7 +1814,7 @@ static svn_error_t *ra_svn_get_mergeinfo(svn_ra_session_t *session,
 
           /* Correct for the (potential) difference between client and
              server-side session parent paths. */
-          path = svn_relpath_skip_ancestor(parent->path->data, path);
+          path = svn_relpath_join(prefix, path, pool);
           svn_hash_sets(*catalog, path, for_path);
         }
     }

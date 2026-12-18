@@ -1311,8 +1311,24 @@ svn_ra_list(svn_ra_session_t *session,
  * upgraded), return @c SVN_ERR_UNSUPPORTED_FEATURE in preference to
  * any other error that might otherwise be returned.
  *
- * @since New in 1.5.
+ * @since New in 1.16.
  */
+svn_error_t *
+svn_ra_get_mergeinfo2(svn_ra_session_t *session,
+                      svn_mergeinfo_catalog_t *catalog,
+                      const apr_array_header_t *paths,
+                      svn_revnum_t revision,
+                      svn_mergeinfo_inheritance_t inherit,
+                      svn_boolean_t include_descendants,
+                      apr_pool_t *pool);
+
+/*
+ * Same as svn_ra_get_mergeinfo2() but paths are relative to session URL.
+ *
+ * @since New in 1.5.
+ * @deprecated Provided for compatibility with the 1.15 API.
+ */
+SVN_DEPRECATED
 svn_error_t *
 svn_ra_get_mergeinfo(svn_ra_session_t *session,
                      svn_mergeinfo_catalog_t *catalog,

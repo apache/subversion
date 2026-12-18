@@ -57,6 +57,7 @@ typedef struct mergeinfo_context_t {
   svn_revnum_t revision;
   svn_mergeinfo_inheritance_t inherit;
   svn_boolean_t include_descendants;
+  const char *prefix;
 } mergeinfo_context_t;
 
 
@@ -104,6 +105,9 @@ mergeinfo_closed(svn_ra_serf__xml_estate_t *xes,
              with leading slashes! */
           if (path[0] == '/')
             ++path;
+
+          path = svn_relpath_join(mergeinfo_ctx->prefix, path,
+                                  mergeinfo_ctx->pool);
 
           SVN_ERR(svn_mergeinfo_parse(&path_mergeinfo, info,
                                       mergeinfo_ctx->pool));
@@ -170,8 +174,11 @@ create_mergeinfo_body(serf_bucket_t **bkt,
           const char *this_path = APR_ARRAY_IDX(mergeinfo_ctx->paths,
                                                 i, const char *);
 
+          const char *adjusted_path =
+              svn_relpath_skip_ancestor(mergeinfo_ctx->prefix, this_path);
+
           svn_ra_serf__add_tag_buckets(body_bkt, "S:" SVN_DAV__PATH,
-                                       this_path, alloc);
+                                       adjusted_path, alloc);
         }
     }
 
@@ -196,18 +203,32 @@ svn_ra_serf__get_mergeinfo(svn_ra_session_t *ra_session,
   svn_ra_serf__handler_t *handler;
   svn_ra_serf__xml_context_t *xmlctx;
   const char *path;
+  const char *common_ancestor = NULL;
+  int i;
 
   *catalog = NULL;
 
-  SVN_ERR(svn_ra_serf__get_stable_url(&path, NULL /* latest_revnum */,
-                                      session,
-                                      NULL /* url */, revision,
-                                      pool, pool));
+  for (i = 0; i < paths->nelts; i++)
+    {
+      const char *this_path = APR_ARRAY_IDX(paths, i, const char *);
+
+      if (common_ancestor)
+        common_ancestor = svn_relpath_get_longest_ancestor(common_ancestor,
+                                                           this_path, pool);
+      else
+        common_ancestor = this_path;
+    }
+
+  SVN_ERR(svn_ra_serf__get_stable_url2(&path, NULL /* latest_revnum */,
+                                       session,
+                                       common_ancestor, revision,
+                                       pool, pool));
 
   mergeinfo_ctx = apr_pcalloc(pool, sizeof(*mergeinfo_ctx));
   mergeinfo_ctx->pool = pool;
   mergeinfo_ctx->result_catalog = apr_hash_make(pool);
   mergeinfo_ctx->paths = paths;
+  mergeinfo_ctx->prefix = common_ancestor;
   mergeinfo_ctx->revision = revision;
   mergeinfo_ctx->inherit = inherit;
   mergeinfo_ctx->include_descendants = include_descendants;

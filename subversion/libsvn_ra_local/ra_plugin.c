@@ -928,6 +928,9 @@ mergeinfo_receiver(const char *path,
   apr_pool_t *result_pool = apr_hash_pool_get(catalog);
   apr_size_t len = strlen(path);
 
+  /* Skip leading '/' to convert an fspath into a relpath. */
+  path++;
+
   apr_hash_set(catalog,
                apr_pstrmemdup(result_pool, path, len),
                len,
@@ -947,16 +950,16 @@ svn_ra_local__get_mergeinfo(svn_ra_session_t *session,
                             apr_pool_t *pool)
 {
   svn_ra_local__session_baton_t *sess = session->priv;
-  svn_mergeinfo_catalog_t tmp_catalog = svn_hash__make(pool);
   int i;
   apr_array_header_t *abs_paths =
     apr_array_make(pool, 0, sizeof(const char *));
+  svn_mergeinfo_catalog_t tmp_catalog = svn_hash__make(pool);
 
   for (i = 0; i < paths->nelts; i++)
     {
       const char *relative_path = APR_ARRAY_IDX(paths, i, const char *);
       APR_ARRAY_PUSH(abs_paths, const char *) =
-        svn_fspath__join(sess->fs_path->data, relative_path, pool);
+        svn_fspath__join("/", relative_path, pool);
     }
 
   SVN_ERR(svn_repos_fs_get_mergeinfo2(sess->repos, abs_paths, revision,
@@ -964,14 +967,8 @@ svn_ra_local__get_mergeinfo(svn_ra_session_t *session,
                                       NULL, NULL,
                                       mergeinfo_receiver, tmp_catalog,
                                       pool));
-  if (apr_hash_count(tmp_catalog) > 0)
-    SVN_ERR(svn_mergeinfo__remove_prefix_from_catalog(catalog,
-                                                      tmp_catalog,
-                                                      sess->fs_path->data,
-                                                      pool));
-  else
-    *catalog = NULL;
 
+  *catalog = tmp_catalog;
   return SVN_NO_ERROR;
 }
 
