@@ -233,7 +233,7 @@ create_getlocks_body(serf_bucket_t **body_bkt,
 svn_error_t *
 svn_ra_serf__get_locks(svn_ra_session_t *ra_session,
                        apr_hash_t **locks,
-                       const char *path,
+                       const char *repos_relpath,
                        svn_depth_t depth,
                        apr_pool_t *pool)
 {
@@ -244,7 +244,9 @@ svn_ra_serf__get_locks(svn_ra_session_t *ra_session,
   const char *req_url, *rel_path;
   svn_error_t *err;
 
-  req_url = svn_path_url_add_component2(session->session_url.path, path, pool);
+  SVN_ERR(svn_ra_serf__resolve_path(ra_session, &req_url,
+                                    repos_relpath, pool));
+
   SVN_ERR(svn_ra_serf__get_relative_path(&rel_path, req_url, session, pool));
 
   lock_ctx = apr_pcalloc(pool, sizeof(*lock_ctx));

@@ -497,6 +497,29 @@ svn_ra_get_locks2(svn_ra_session_t *session,
   return SVN_NO_ERROR;
 }
 
+struct compat_lock_func_baton_t {
+  const char *session_path;
+  svn_ra_lock_callback_t inner_func;
+  void *inner_baton;
+};
+
+/* This implements svn_ra_lock_callback_t */
+static svn_error_t *
+compat_lock_func(void *baton,
+                 const char *repos_relpath,
+                 svn_boolean_t do_lock,
+                 const svn_lock_t *lock,
+                 svn_error_t *ra_err,
+                 apr_pool_t *pool)
+{
+  struct compat_lock_func_baton_t *lfb = baton;
+  const char *path = svn_relpath_skip_ancestor(lfb->session_path,
+                                               repos_relpath);
+
+  return svn_error_trace(lfb->inner_func(lfb->inner_baton, path, do_lock,
+                                         lock, ra_err, pool));
+}
+
 svn_error_t *
 svn_ra_lock(svn_ra_session_t *session,
             apr_hash_t *path_revs,
@@ -509,8 +532,13 @@ svn_ra_lock(svn_ra_session_t *session,
   apr_hash_t *abs_path_revs = apr_hash_make(pool);
   apr_hash_index_t *hi;
   const char *session_path;
+  struct compat_lock_func_baton_t lfb = { 0 };
 
   SVN_ERR(get_session_path(session, &session_path, pool));
+
+  lfb.session_path = session_path;
+  lfb.inner_func = lock_func;
+  lfb.inner_baton = lock_baton;
 
   for (hi = apr_hash_first(pool, path_revs);
        hi;
@@ -524,8 +552,8 @@ svn_ra_lock(svn_ra_session_t *session,
                     value);
     }
 
-  SVN_ERR(svn_ra_lock2(session, abs_path_revs, comment, steal_lock, lock_func,
-                       lock_baton, pool));
+  SVN_ERR(svn_ra_lock2(session, abs_path_revs, comment, steal_lock,
+                       compat_lock_func, &lfb, pool));
 
   return SVN_NO_ERROR;
 }
@@ -541,8 +569,13 @@ svn_ra_unlock(svn_ra_session_t *session,
   apr_hash_t *abs_path_tokens = apr_hash_make(pool);
   apr_hash_index_t *hi;
   const char *session_path;
+  struct compat_lock_func_baton_t lfb = { 0 };
 
   SVN_ERR(get_session_path(session, &session_path, pool));
+
+  lfb.session_path = session_path;
+  lfb.inner_func = lock_func;
+  lfb.inner_baton = lock_baton;
 
   for (hi = apr_hash_first(pool, path_tokens);
        hi;
@@ -556,8 +589,8 @@ svn_ra_unlock(svn_ra_session_t *session,
                     value);
     }
 
-  SVN_ERR(svn_ra_unlock2(session, abs_path_tokens, break_lock, lock_func,
-                         lock_baton, pool));
+  SVN_ERR(svn_ra_unlock2(session, abs_path_tokens, break_lock,
+                         compat_lock_func, &lfb, pool));
 
   return SVN_NO_ERROR;
 }

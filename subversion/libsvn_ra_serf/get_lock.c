@@ -265,7 +265,7 @@ setup_getlock_headers(serf_bucket_t *headers,
 svn_error_t *
 svn_ra_serf__get_lock(svn_ra_session_t *ra_session,
                       svn_lock_t **lock,
-                      const char *path,
+                      const char *repos_relpath,
                       apr_pool_t *result_pool)
 {
   svn_ra_serf__session_t *session = ra_session->priv;
@@ -276,13 +276,13 @@ svn_ra_serf__get_lock(svn_ra_session_t *ra_session,
   const char *req_url;
   svn_error_t *err;
 
-  req_url = svn_path_url_add_component2(session->session_url.path, path,
-                                        scratch_pool);
+  SVN_ERR(svn_ra_serf__resolve_path(ra_session, &req_url, repos_relpath,
+                                    result_pool));
 
   lock_ctx = apr_pcalloc(scratch_pool, sizeof(*lock_ctx));
   lock_ctx->pool = result_pool;
   lock_ctx->lock = svn_lock_create(result_pool);
-  lock_ctx->lock->path = apr_pstrdup(result_pool, path);
+  lock_ctx->lock->path = apr_pstrdup(result_pool, repos_relpath);
 
   xmlctx = svn_ra_serf__xml_context_create(locks_ttable,
                                            NULL, locks_closed, NULL,

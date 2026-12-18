@@ -1492,7 +1492,9 @@ lock_cb(void *lock_baton,
 
   if (b && !b->cb_err && b->lock_func)
     {
-      path = svn_fspath__skip_ancestor(b->fs_path, path);
+      /* Convert fspath to relpath. */
+      path++;
+
       b->cb_err = b->lock_func(b->lock_baton, path, b->is_lock, lock, fs_err,
                                pool);
     }

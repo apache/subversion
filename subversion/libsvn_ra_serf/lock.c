@@ -484,8 +484,8 @@ svn_ra_serf__lock(svn_ra_session_t *ra_session,
       lock_ctx->lock->comment = comment;
 
       lock_ctx->force = force;
-      req_url = svn_path_url_add_component2(session->session_url.path,
-                                            lock_ctx->path, lock_pool);
+      SVN_ERR(svn_ra_serf__resolve_path(ra_session, &req_url, lock_ctx->path,
+                                        scratch_pool));
 
       xmlctx = svn_ra_serf__xml_context_create(locks_ttable,
                                                NULL, locks_closed, NULL,
@@ -653,8 +653,8 @@ svn_ra_serf__unlock(svn_ra_session_t *ra_session,
       lock_ctx->force = force;
       lock_ctx->token = apr_pstrcat(lock_pool, "<", token, ">", SVN_VA_NULL);
 
-      req_url = svn_path_url_add_component2(session->session_url.path, lock_ctx->path,
-                                            lock_pool);
+      SVN_ERR(svn_ra_serf__resolve_path(ra_session, &req_url, lock_ctx->path,
+                                        scratch_pool));
 
       handler = svn_ra_serf__create_handler(session, lock_pool);
 
