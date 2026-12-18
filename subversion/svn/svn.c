@@ -993,7 +993,7 @@ svn_cl__cmd_table_main[] =
      "    ^/tags/3.0; assuming that tag 2.0 was created in revision 100:\n"
      "      svn log -rHEAD:100 ^/tags/3.0\n"
      "\n"), N_(
-     "    If ^/trunk/foo.c was moved to ^/trunk/bar.c' in revision 22, 'svn log -v'\n"
+     "    If ^/trunk/foo.c was moved to ^/trunk/bar.c in revision 22, 'svn log -v'\n"
      "    shows a deletion and a copy in its changed paths list, such as:\n"
      "       D /trunk/foo.c\n"
      "       A /trunk/bar.c (from /trunk/foo.c:21)\n"
