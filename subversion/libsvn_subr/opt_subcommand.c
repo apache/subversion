@@ -41,7 +41,6 @@
 #include "svn_utf.h"
 
 #include "opt.h"
-#include "private/svn_opt_private.h"
 #include "svn_private_config.h"
 
 
@@ -107,36 +106,25 @@ svn_opt_get_option_from_code4(int code,
  * time in OPTION_TABLE with a different name, then set *LONG_ALIAS to that
  * second name, else set it to NULL. */
 static const apr_getopt_option_t *
-get_option_from_code4(const char **long_aliases[],
+get_option_from_code4(const char **long_alias,
                       int code,
                       const apr_getopt_option_t *option_table,
                       const svn_opt_subcommand_desc4_t *command,
                       apr_pool_t *pool)
 {
-  apr_size_t alias_count, n;
   const apr_getopt_option_t *i;
-  const apr_getopt_option_t *opt =
-    svn_opt_get_option_from_code4(code, option_table, command, pool);
+  const apr_getopt_option_t *opt
+    = svn_opt_get_option_from_code4(code, option_table, command, pool);
 
-  /* Find long aliases in the table, if there are any. */
-  for (i = option_table, alias_count = 0; i->optch; i++)
+  /* Find a long alias in the table, if there is one. */
+  *long_alias = NULL;
+  for (i = option_table; i->optch; i++)
     {
       if (i->optch == code && i->name != opt->name)
-        ++alias_count;
-    }
-
-  if (alias_count == 0)
-    *long_aliases = NULL;
-  else
-    {
-      const apr_size_t size = (alias_count + 1) * sizeof(**long_aliases);
-      *long_aliases = apr_palloc(pool, size);
-      for (i = option_table, n = 0; i->optch && n < alias_count; i++)
         {
-          if (i->optch == code && i->name != opt->name)
-            (*long_aliases)[n++] = i->name;
+          *long_alias = i->name;
+          break;
         }
-      (*long_aliases)[n] = NULL;
     }
 
   return opt;
@@ -145,14 +133,14 @@ get_option_from_code4(const char **long_aliases[],
 
 /* Print an option OPT nicely into a STRING allocated in POOL.
  * If OPT has a single-character short form, then print OPT->name (if not
- * NULL) as an alias, else print LONG_ALIASES (if not NULL) as aliases.
+ * NULL) as an alias, else print LONG_ALIAS (if not NULL) as an alias.
  * If DOC is set, include the generic documentation string of OPT,
  * localized to the current locale if a translation is available.
  */
 static void
 format_option(const char **string,
               const apr_getopt_option_t *opt,
-              const char *long_aliases[],
+              const char *long_alias,
               svn_boolean_t doc,
               apr_pool_t *pool)
 {
@@ -166,33 +154,12 @@ format_option(const char **string,
 
   /* We have a valid option which may or may not have a "short
      name" (a single-character alias for the long option). */
-  if (opt->optch < SVN_OPT_FIRST_LONGOPT_ID
-      && opt->optch != SVN_OPT__REDIRECT_STDIN
-      && opt->optch != SVN_OPT__REDIRECT_STDERR)
-    {
-      if (long_aliases)
-        opts = apr_psprintf(pool, "-%c [--%s, ", opt->optch, opt->name);
-      else
-        opts = apr_psprintf(pool, "-%c [--%s]", opt->optch, opt->name);
-    }
-  else if (long_aliases)
-    opts = apr_psprintf(pool, "--%s [", opt->name);
+  if (opt->optch <= 255)
+    opts = apr_psprintf(pool, "-%c [--%s]", opt->optch, opt->name);
+  else if (long_alias)
+    opts = apr_psprintf(pool, "--%s [--%s]", opt->name, long_alias);
   else
     opts = apr_psprintf(pool, "--%s", opt->name);
-
-  if (long_aliases)
-    {
-      const char *sep = "";
-      apr_size_t n;
-
-      for (n = 0; long_aliases[n]; n++)
-        {
-          opts = apr_pstrcat(pool, opts, sep,
-                             "--", long_aliases[n], SVN_VA_NULL);
-          sep = ", ";
-        }
-      opts = apr_pstrcat(pool, opts, "]", SVN_VA_NULL);
-    }
 
   if (opt->has_arg)
     opts = apr_pstrcat(pool, opts, _(" ARG"), SVN_VA_NULL);
@@ -292,7 +259,7 @@ print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
   if (help)
     {
       const apr_getopt_option_t *option;
-      const char **long_aliases;
+      const char *long_alias;
       svn_boolean_t have_options = FALSE;
       svn_boolean_t have_experimental = FALSE;
 
@@ -319,8 +286,7 @@ print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
                 }
 
               /* convert each option code into an option */
-              option = get_option_from_code4(&long_aliases,
-                                             cmd->valid_options[i],
+              option = get_option_from_code4(&long_alias, cmd->valid_options[i],
                                              options_table, cmd, pool);
 
               /* print the option's docstring */
@@ -338,7 +304,7 @@ print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
                         continue;
                     }
 
-                  format_option(&optstr, option, long_aliases, TRUE, pool);
+                  format_option(&optstr, option, long_alias, TRUE, pool);
                   SVN_ERR(svn_cmdline_fprintf(stream, pool, "  %s\n",
                                               optstr));
                 }
@@ -355,15 +321,14 @@ print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
             {
 
               /* convert each option code into an option */
-              option = get_option_from_code4(&long_aliases,
-                                             global_options[i],
+              option = get_option_from_code4(&long_alias, global_options[i],
                                              options_table, cmd, pool);
 
               /* print the option's docstring */
               if (option && option->description)
                 {
                   const char *optstr;
-                  format_option(&optstr, option, long_aliases, TRUE, pool);
+                  format_option(&optstr, option, long_alias, TRUE, pool);
                   SVN_ERR(svn_cmdline_fprintf(stream, pool, "  %s\n",
                                               optstr));
                 }
