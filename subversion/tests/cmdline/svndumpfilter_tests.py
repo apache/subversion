@@ -27,7 +27,6 @@
 # General modules
 import os
 import sys
-import tempfile
 
 # Our testing module
 import svntest
@@ -161,11 +160,14 @@ def _simple_dumpfilter_test(sbox, dumpfile, *dumpargs):
   """Run svndumpfilter with arguments DUMPARGS, taking input from DUMPFILE.
      Check that the output consists of the standard Greek tree excluding
      all paths that start with 'A/B/E', 'A/D/G' or 'A/D/H'."""
-  wc_dir = sbox.wc_dir
-
   filtered_output, filtered_err = filter_and_return_output(dumpfile, 0,
                                                            '--quiet',
                                                            *dumpargs)
+  _verify_simple_dumpfilter_test(sbox, filtered_output)
+
+
+def _verify_simple_dumpfilter_test(sbox, filtered_output):
+  wc_dir = sbox.wc_dir
 
   # Setup our expectations
   load_dumpstream(sbox, filtered_output, '--ignore-uuid')
@@ -226,17 +228,12 @@ def dumpfilter_with_targets(sbox):
                                    'greek_tree.dump')
   dumpfile = svntest.actions.load_dumpfile(dumpfile_location)
 
-  (fd, targets_file) = tempfile.mkstemp(dir=svntest.main.temp_dir)
-  try:
-    targets = open(targets_file, 'w')
+  with svntest.actions.named_temp_file(mode='w') as targets:
     targets.write('/A/D/H\n')
     targets.write('/A/D/G\n')
     targets.close()
     _simple_dumpfilter_test(sbox, dumpfile,
-                            'exclude', '/A/B/E', '--targets', targets_file)
-  finally:
-    os.close(fd)
-    os.remove(targets_file)
+                            'exclude', '/A/B/E', '--targets', targets.name)
 
 
 def dumpfilter_with_patterns(sbox):
@@ -686,19 +683,13 @@ def dumpfilter_targets_expect_leading_slash_prefixes(sbox):
                                    'greek_tree.dump')
   dumpfile = svntest.actions.load_dumpfile(dumpfile_location)
 
-  (fd, targets_file) = tempfile.mkstemp(dir=svntest.main.temp_dir)
-  try:
-    targets = open(targets_file, 'w')
-
-    # Removing the leading slash in path prefixes should work.
+  # Removing the leading slash in path prefixes should work.
+  with svntest.actions.named_temp_file(mode='w') as targets:
     targets.write('A/D/H\n')
     targets.write('A/D/G\n')
     targets.close()
     _simple_dumpfilter_test(sbox, dumpfile,
-                            'exclude', '/A/B/E', '--targets', targets_file)
-  finally:
-    os.close(fd)
-    os.remove(targets_file)
+                            'exclude', '/A/B/E', '--targets', targets.name)
 
 @Issue(3681)
 def drop_all_empty_revisions(sbox):
@@ -762,6 +753,39 @@ def drop_all_empty_revisions(sbox):
       None, filtered_err, None, expected_err)
 
 
+def redirected_standard_streams(sbox):
+  "standard stream redirection"
+
+  sbox.build(empty=True)
+
+  dumpfile = os.path.join(os.path.dirname(sys.argv[0]),
+                          'svndumpfilter_tests_data',
+                          'greek_tree.dump')
+
+  # Create named temporary files for the stanard output and error streams.
+  with (svntest.actions.named_temp_file() as stdout,
+        svntest.actions.named_temp_file() as stderr):
+    stdout_file = stdout.name
+    stderr_file = stderr.name
+  assert not os.path.exists(stdout_file)
+  assert not os.path.exists(stderr_file)
+
+  exit_code, output, errors = svntest.main.run_command(
+    svntest.main.svndumpfilter_binary, None, True,
+    '--quiet', 'exclude', '/A/B/E', '/A/D/G', '/A/D/H',
+    '--input', dumpfile, '--output', stdout_file, '--errors', stderr_file)
+
+  svntest.verify.verify_exit_code(None, exit_code, 0)
+  svntest.verify.verify_outputs(None, output, errors, [], [],
+                                all_stdout=True, all_stderr=True)
+
+  # Check that the named files were created and have expected contents.
+  with open(stdout_file, 'rb') as stdout, open(stderr_file, 'r') as stderr:
+    _verify_simple_dumpfilter_test(sbox, stdout.read())
+    svntest.verify.verify_outputs(None, [], stderr.read(), [], '^$',
+                                  all_stdout=True, all_stderr=True)
+
+
 ########################################################################
 # Run the tests
 
@@ -778,6 +802,7 @@ test_list = [ None,
               accepts_deltas,
               dumpfilter_targets_expect_leading_slash_prefixes,
               drop_all_empty_revisions,
+              redirected_standard_streams,
               ]
 
 if __name__ == '__main__':

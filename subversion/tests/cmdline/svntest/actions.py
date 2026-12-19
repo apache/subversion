@@ -24,7 +24,7 @@
 ######################################################################
 
 import os, shutil, re, sys, errno
-import difflib, pprint, logging
+import difflib, pprint, logging, tempfile
 import xml.parsers.expat
 from xml.dom.minidom import parseString
 if sys.version_info[0] >= 3:
@@ -2195,17 +2195,20 @@ def create_failing_post_commit_hook(repo_dir):
             '@echo Post-commit hook failed 1>&2\n'
             '@exit 1\n')
 
-def _make_temp_file(contents):
-  """ Create a unique temporary file with the specified CONTENTS
-  and return its path. """
-  from tempfile import mkstemp
-  (fd, path) = mkstemp()
-  os.close(fd)
-  file = open(path, 'wb')
-  file.write(contents)
-  file.flush()
-  file.close()
-  return path
+
+def temp_file(mode='wb', dir=None, delete=True, delete_on_close=True):
+  """Create a temporary file, returning its context handler."""
+  if dir is None:
+    dir = main.temp_dir
+  return tempfile.NamedTemporaryFile(mode=mode, dir=dir, delete=delete,
+                                     delete_on_close=delete_on_close)
+
+def named_temp_file(mode='wb', dir=None, delete=True):
+  """Create a named temporary file, returning its context handler.
+  The file will only be deleted when the context exits, it can be
+  closed and reopened within the context."""
+  return temp_file(mode=mode, dir=dir, delete=delete, delete_on_close=False)
+
 
 # set_prop can be used for properties with NULL characters which are not
 # handled correctly when passed to subprocess.Popen() and values like "*"
@@ -2217,27 +2220,16 @@ def set_prop(name, value, path, expected_re_string=None, force=None):
   else:
     propset = ('propset', '--force')
 
-  if isinstance(value, bytes):
-    file = _make_temp_file(value)
-  elif isinstance(value, str):
-    if value and (value[0] == '-' or '\x00' in value or
-                  sys.platform == 'win32'):
-      file = _make_temp_file(value.encode())
-    else:
-      file = None
-  else:
+  if isinstance(value, str):
+    value = value.encode()
+  elif not isinstance(value, bytes):
     raise TypeError(value)
 
-  if file is None:
-    propset += (name, value, path)
-  else:
-    propset += ('-F', file, name, path)
-
-  try:
+  with named_temp_file() as temp:
+    temp.write(value)
+    temp.close()
+    propset += ('-F', temp.name, name, path)
     exit_code, out, err = main.run_svn(expected_re_string, *propset)
-  finally:
-    if file is not None:
-      os.remove(file)
 
   if expected_re_string:
     if not expected_re_string.startswith(".*"):

@@ -47,6 +47,7 @@
 #include "private/svn_repos_private.h"
 #include "private/svn_mergeinfo_private.h"
 #include "private/svn_cmdline_private.h"
+#include "private/svn_opt_private.h"
 #include "private/svn_sorts_private.h"
 
 /*** Code. ***/
@@ -981,6 +982,9 @@ static const apr_getopt_option_t options_table[] =
     {"targets", svndumpfilter__targets, 1,
      N_("Read additional prefixes, one per line, from\n"
         "                             file ARG.")},
+
+    /* Standard stream redirection options. */
+    SVN_OPT__DECLARE_REDIRECT_ALL,
     {NULL}
   };
 
@@ -1018,6 +1022,9 @@ static const svn_opt_subcommand_desc4_t cmd_table[] =
 
     { NULL, NULL, NULL, {0}, {NULL}, {0} }
   };
+
+/* Global options supported by all subcommands. */
+static const int global_options_table[] = {SVN_OPT__REDIRECT_ALL};
 
 
 /* Baton for passing option/argument state to a subcommand function. */
@@ -1100,7 +1107,7 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
                               opt_state ? opt_state->quiet : FALSE,
                               opt_state ? opt_state->verbose : FALSE,
                               NULL, header, cmd_table, options_table,
-                              NULL, NULL, pool));
+                              global_options_table, NULL, pool));
 
   return SVN_NO_ERROR;
 }
@@ -1346,6 +1353,7 @@ sub_main(int *exit_code,
   os->interleave = 1;
   while (1)
     {
+      svn_boolean_t redirect_handled;
       const char *utf8_opt_arg;
 
       /* Parse the next option. */
@@ -1361,6 +1369,11 @@ sub_main(int *exit_code,
 
       /* Stash the option code in an array before parsing it. */
       APR_ARRAY_PUSH(received_opts, int) = opt_id;
+
+      SVN_ERR(svn_cmdline__handle_redirect(&redirect_handled,
+                                           opt_id, utf8_opt_arg, pool));
+      if (redirect_handled)
+        continue;
 
       switch (opt_id)
         {
@@ -1540,7 +1553,8 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
+      if (!svn_opt_subcommand_takes_option5(subcommand, opt_id,
+                                            global_options_table))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =

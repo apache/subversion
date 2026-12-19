@@ -512,7 +512,8 @@ def compare_and_display_lines(message, label, expected, actual,
     raise raisable
 
 def verify_outputs(message, actual_stdout, actual_stderr,
-                   expected_stdout, expected_stderr, all_stdout=True):
+                   expected_stdout, expected_stderr,
+                   all_stdout=True, all_stderr=False):
   """Compare and display expected vs. actual stderr and stdout lines:
   if they don't match, print the difference (preceded by MESSAGE iff
   not None) and raise an exception.
@@ -520,9 +521,9 @@ def verify_outputs(message, actual_stdout, actual_stderr,
   If EXPECTED_STDERR or EXPECTED_STDOUT is a string the string is
   interpreted as a regular expression.  For EXPECTED_STDOUT and
   ACTUAL_STDOUT to match, every line in ACTUAL_STDOUT must match the
-  EXPECTED_STDOUT regex, unless ALL_STDOUT is false.  For
-  EXPECTED_STDERR regexes only one line in ACTUAL_STDERR need match."""
-  expected_stderr = createExpectedOutput(expected_stderr, 'stderr', False)
+  EXPECTED_STDOUT regex, unless ALL_STDOUT is false.  Similarly for
+  EXPECTED_STDERR regexes, except that by default only one line must match."""
+  expected_stderr = createExpectedOutput(expected_stderr, 'stderr', all_stderr)
   expected_stdout = createExpectedOutput(expected_stdout, 'stdout', all_stdout)
 
   for (actual, expected, label, raisable) in (
