@@ -24,7 +24,7 @@
 ######################################################################
 
 import os, shutil, re, sys, errno
-import difflib, pprint, logging, tempfile
+import contextlib, difflib, pprint, logging, tempfile
 import xml.parsers.expat
 from xml.dom.minidom import parseString
 if sys.version_info[0] >= 3:
@@ -2196,19 +2196,26 @@ def create_failing_post_commit_hook(repo_dir):
             '@exit 1\n')
 
 
-def temp_file(mode='wb', dir=None, delete=True, delete_on_close=True):
-  """Create a temporary file, returning its context handler."""
+@contextlib.contextmanager
+def named_temp_file(mode='w+b', dir=None):
+  """Create a named temporary file, returning its context manager.
+  The file will only be deleted when the context exits, it can be
+  closed and reopened within the context.
+
+  We use tempfile.mkstemp() instead of the newer NamedTemporaryFile which,
+  while more secure, is also less portable for the needs of this test
+  suite."""
   if dir is None:
     dir = main.temp_dir
-  return tempfile.NamedTemporaryFile(mode=mode, dir=dir, delete=delete,
-                                     delete_on_close=delete_on_close)
-
-def named_temp_file(mode='wb', dir=None, delete=True):
-  """Create a named temporary file, returning its context handler.
-  The file will only be deleted when the context exits, it can be
-  closed and reopened within the context."""
-  return temp_file(mode=mode, dir=dir, delete=delete, delete_on_close=False)
-
+  raw_fd, path = tempfile.mkstemp(dir=dir)
+  # Make sure that fd.name == path
+  fd = open(path, mode=mode, opener=lambda *_: raw_fd)  # noqa: SIM115
+  try:
+    yield fd
+  finally:
+    if not fd.closed:
+      fd.close()
+    os.remove(path)
 
 # set_prop can be used for properties with NULL characters which are not
 # handled correctly when passed to subprocess.Popen() and values like "*"
