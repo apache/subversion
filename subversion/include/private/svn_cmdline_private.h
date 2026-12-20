@@ -322,17 +322,6 @@ svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
 svn_boolean_t
 svn_cmdline__is_redirect_option(int opt_id);
 
-/* Handle standard stream redirect options.
-   See: SVN_OPT__REDIRECT_OPTION_DECLARATIONS in svn_opt_private.h.
-
-   The *REDIRECT_HANDLED output argument is set to TRUE when the given option
-   was handled within this function. OPT_ID is the option number, OPT_ARG is
-   the option argument encoded in UTF-8. Allocate file handles from POOL. */
-svn_error_t *
-svn_cmdline__handle_redirect(svn_boolean_t *redirect_handled,
-                             int opt_id, const char *opt_arg,
-                             apr_pool_t *pool);
-
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

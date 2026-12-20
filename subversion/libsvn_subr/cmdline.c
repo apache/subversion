@@ -326,6 +326,9 @@ svn_cmdline_init(const char *progname, FILE *error_stream)
   return exit_code;
 }
 
+static svn_error_t *
+handle_redirect(int opt_id, const char *opt_arg, apr_pool_t *pool);
+
 int
 svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
                   svn_boolean_t single_threaded,
@@ -364,7 +367,6 @@ svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
           int opt_id;
           const char *opt_arg;
           apr_status_t apr_err;
-          svn_boolean_t redirect_handled;
 
           apr_err = apr_getopt_long(os, options, &opt_id, &opt_arg);
           if (APR_STATUS_IS_EOF(apr_err))
@@ -374,8 +376,7 @@ svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
                                      _("While parsing redirection options"),
                                      SVN_VA_NULL);
           else
-            err = svn_cmdline__handle_redirect(&redirect_handled,
-                                               opt_id, opt_arg, pool);
+            err = handle_redirect(opt_id, opt_arg, pool);
         }
     }
 
@@ -961,10 +962,8 @@ svn_cmdline__is_redirect_option(int opt_id)
   return FALSE;
 }
 
-svn_error_t *
-svn_cmdline__handle_redirect(svn_boolean_t *redirect_handled,
-                             int opt_id, const char *opt_arg,
-                             apr_pool_t *pool)
+static svn_error_t *
+handle_redirect(int opt_id, const char *opt_arg, apr_pool_t *pool)
 {
   switch (opt_id)
     {
@@ -988,13 +987,8 @@ svn_cmdline__handle_redirect(svn_boolean_t *redirect_handled,
       SVN_ERR_W(redirect_stderr(opt_arg, pool),
                 _("While redirecting standard error"));
       break;
-
-    default:
-      *redirect_handled = FALSE;
-      return SVN_NO_ERROR;
     }
 
-  *redirect_handled = TRUE;
   return SVN_NO_ERROR;
 }
 

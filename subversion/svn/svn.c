@@ -2207,7 +2207,7 @@ parse_compatible_version(svn_cl__opt_state_t* opt_state,
 static svn_error_t *
 sub_main(int *exit_code,
          int argc,
-         const svn_cmdline__argv_char_t *cmdline_argv[],
+         const char *argv[],
          apr_pool_t *pool)
 {
   svn_error_t *err;
@@ -2234,14 +2234,11 @@ sub_main(int *exit_code,
   apr_hash_t *cfg_hash;
   svn_membuf_t buf;
   svn_boolean_t read_pass_from_stdin = FALSE;
-  const char **argv;
 
   received_opts = apr_array_make(pool, SVN_OPT_MAX_OPTIONS, sizeof(int));
 
   /* Check library versions */
   SVN_ERR(check_lib_versions());
-
-  SVN_ERR(svn_cmdline__get_utf8_argv(&argv, argc, cmdline_argv, pool));
 
 #if defined(WIN32) || defined(__CYGWIN__)
   /* Set the working copy administrative directory name. */
@@ -2298,7 +2295,6 @@ sub_main(int *exit_code,
   os->interleave = 1;
   while (1)
     {
-      svn_boolean_t redirect_handled;
       const char *utf8_opt_arg;
 
       /* Parse the next option. */
@@ -2316,9 +2312,8 @@ sub_main(int *exit_code,
       /* Stash the option code in an array before parsing it. */
       APR_ARRAY_PUSH(received_opts, int) = opt_id;
 
-      SVN_ERR(svn_cmdline__handle_redirect(&redirect_handled,
-                                           opt_id, utf8_opt_arg, pool));
-      if (redirect_handled)
+      /* Redirection options were handled in svn_cmdline__init(). */
+      if (svn_cmdline__is_redirect_option(opt_id))
         continue;
 
       switch (opt_id) {
@@ -3427,22 +3422,22 @@ sub_main(int *exit_code,
 }
 
 int
-SVN_CMDLINE__MAIN(int argc, const svn_cmdline__argv_char_t *argv[])
+SVN_CMDLINE__MAIN(int argc, const svn_cmdline__argv_char_t *cmdline_argv[])
 {
   apr_pool_t *pool;
+  const char **utf8_argv;
   int exit_code = EXIT_SUCCESS;
   svn_error_t *err;
 
-  /* Initialize the app. */
-  if (svn_cmdline_init("svn", stderr) != EXIT_SUCCESS)
-    return EXIT_FAILURE;
+  /* Initialize the app. Use a separate mutexless allocator,
+     given this application is single threaded. */
+  exit_code = svn_cmdline__init(&pool, &utf8_argv,
+                                TRUE, "svn", stderr,
+                                argc, cmdline_argv, svn_cl__options, TRUE);
+  if (exit_code != EXIT_SUCCESS)
+    return exit_code;
 
-  /* Create our top-level pool.  Use a separate mutexless allocator,
-   * given this application is single threaded.
-   */
-  pool = apr_allocator_owner_get(svn_pool_create_allocator(FALSE));
-
-  err = sub_main(&exit_code, argc, argv, pool);
+  err = sub_main(&exit_code, argc, utf8_argv, pool);
 
   /* Flush stdout and report if it fails. It would be flushed on exit anyway
      but this makes sure that output is not silently lost if it fails. */
