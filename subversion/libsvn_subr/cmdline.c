@@ -1499,27 +1499,21 @@ svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
                            const svn_cmdline__argv_char_t *argv[],
                            apr_pool_t *result_pool)
 {
-  apr_array_header_t *utf8_argv;
   int i;
-
-  utf8_argv = apr_array_make(result_pool, argc + 1, sizeof(**utf8_argv_p));
+  const char **utf8_argv = apr_palloc(result_pool,
+                                      (argc + 1) * sizeof(*utf8_argv));
 
   for (i = 0; i < argc; i++)
     {
-      const char *utf8_arg;
-
 #if defined(WIN32)
-      SVN_ERR(svn_utf__win32_utf16_to_utf8(&utf8_arg, argv[i],
+      SVN_ERR(svn_utf__win32_utf16_to_utf8(&utf8_argv[i], argv[i],
                                            NULL, result_pool));
 #else
-      SVN_ERR(svn_utf_cstring_to_utf8(&utf8_arg, argv[i], result_pool));
+      SVN_ERR(svn_utf_cstring_to_utf8(&utf8_argv[i], argv[i], result_pool));
 #endif
-
-      APR_ARRAY_PUSH(utf8_argv, const char *) = utf8_arg;
     }
 
-  APR_ARRAY_PUSH(utf8_argv, const char *) = NULL;
-
-  *utf8_argv_p = (const char **)utf8_argv->elts;
+  utf8_argv[argc] = NULL;
+  *utf8_argv_p = utf8_argv;
   return SVN_NO_ERROR;
 }
