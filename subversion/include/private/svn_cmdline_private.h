@@ -28,6 +28,7 @@
 #define SVN_CMDLINE_PRIVATE_H
 
 #include <apr_pools.h>
+#include <apr_getopt.h>
 #include <apr_hash.h>
 
 #include "svn_string.h"
@@ -290,14 +291,36 @@ typedef char svn_cmdline__argv_char_t;
 #define SVN_CMDLINE__MAIN main
 #endif
 
+/* Like svn_cmdline_init() but also handle standard stream redirection
+   before the Windows console handling is initialised. Return the
+   configured *GLOBAL_POOL and the argument vector converted to UTF-8
+   in *UTF8_ARGV_P. If SINGLE_THREADED, the global pool allocator will
+   not have a mutex. The PROGNAME and ERROR_STREAM parameters have the
+   same meaning as in svn_cmdline_init(). ARGC is the number of arguments
+   in CMDLINE_ARGV, which is the native-encoded argument vector.
+   If not NULL, OPTIONS are used to set up standard stream redirection.
+   INTERLEAVE_OPTIONS indicates if options and positional arguments may
+   be mixed in the argument vevtor. */
+int
+svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
+                  svn_boolean_t single_threaded,
+                  const char *progname, FILE *error_stream,
+                  int argc, const svn_cmdline__argv_char_t *cmdline_argv[],
+                  const apr_getopt_option_t *options,
+                  svn_boolean_t interleave_options);
+
 /* Convert the command line arguments, such as those passed to main(),
    from the platform's encoding (which will be UTF-18-LE on Windows)
    to the intenal UTF-8 representation. */
 svn_error_t *
 svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
                            int argc,
-                           const svn_cmdline__argv_char_t *argv[],
+                           const svn_cmdline__argv_char_t *cmdline_argv[],
                            apr_pool_t *result_pool);
+
+/* Check if an option index is a standard stream redirection option. */
+svn_boolean_t
+svn_cmdline__is_redirect_option(int opt_id);
 
 /* Handle standard stream redirect options.
    See: SVN_OPT__REDIRECT_OPTION_DECLARATIONS in svn_opt_private.h.

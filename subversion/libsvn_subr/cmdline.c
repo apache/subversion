@@ -101,13 +101,13 @@ static svn_boolean_t shortcut_stderr_to_console = FALSE;
 #endif
 
 
-int
-svn_cmdline_init(const char *progname, FILE *error_stream)
+static int
+init_cmdline_before_redirect(const char *progname, const char *prefix,
+                             FILE *error_stream)
 {
   apr_status_t status;
   apr_pool_t *pool;
   svn_error_t *err;
-  char prefix_buf[64];  /* 64 is probably bigger than most program names */
 
 #ifndef WIN32
   {
@@ -236,17 +236,13 @@ svn_cmdline_init(const char *progname, FILE *error_stream)
       return EXIT_FAILURE;
     }
 
-  strncpy(prefix_buf, progname, sizeof(prefix_buf) - 3);
-  prefix_buf[sizeof(prefix_buf) - 3] = '\0';
-  strcat(prefix_buf, ": ");
-
   /* DSO pool must be created before any other pools used by the
      application so that pool cleanup doesn't unload DSOs too
      early. See docstring of svn_dso_initialize2(). */
   if ((err = svn_dso_initialize2()))
     {
       if (error_stream)
-        svn_handle_error2(err, error_stream, TRUE, prefix_buf);
+        svn_handle_error2(err, error_stream, TRUE, prefix);
 
       svn_error_clear(err);
       return EXIT_FAILURE;
@@ -269,13 +265,18 @@ svn_cmdline_init(const char *progname, FILE *error_stream)
   if ((err = svn_nls_init()))
     {
       if (error_stream)
-        svn_handle_error2(err, error_stream, TRUE, prefix_buf);
+        svn_handle_error2(err, error_stream, TRUE, prefix);
 
       svn_error_clear(err);
       return EXIT_FAILURE;
     }
 
+  return EXIT_SUCCESS;
+}
+
 #ifdef USE_WIN32_CONSOLE_SHORTCUT
+static void init_windows_console_shortcut(void)
+{
   if (_isatty(STDOUT_FILENO))
     {
       DWORD ignored;
@@ -298,9 +299,104 @@ svn_cmdline_init(const char *progname, FILE *error_stream)
 
       /* Don't close stderr_handle */
     }
+}
 #endif
 
-  return EXIT_SUCCESS;
+static void
+make_progname_prefix(char *prefix, apr_size_t buf_size, const char *progname)
+{
+  const apr_size_t limit = buf_size - 3;
+  strncpy(prefix, progname, limit);
+  prefix[limit] = '\0';
+  strcat(prefix, ": ");
+}
+
+int
+svn_cmdline_init(const char *progname, FILE *error_stream)
+{
+  char prefix[64];  /* 64 is probably bigger than most program names */
+  int exit_code;
+
+  make_progname_prefix(prefix, sizeof(prefix), progname);
+  exit_code = init_cmdline_before_redirect(progname, prefix, error_stream);
+#ifdef USE_WIN32_CONSOLE_SHORTCUT
+  if (exit_code == EXIT_SUCCESS)
+    init_windows_console_shortcut();
+#endif
+  return exit_code;
+}
+
+int
+svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
+                  svn_boolean_t single_threaded,
+                  const char *progname, FILE *error_stream,
+                  int argc, const svn_cmdline__argv_char_t *cmdline_argv[],
+                  const apr_getopt_option_t *options,
+                  svn_boolean_t interleave_options)
+{
+  char prefix[64];  /* 64 is probably bigger than most program names */
+  int exit_code;
+  svn_error_t *err;
+
+  apr_pool_t *pool;
+  const char **utf8_argv;
+
+  make_progname_prefix(prefix, sizeof(prefix), progname);
+  exit_code = init_cmdline_before_redirect(progname, prefix, error_stream);
+  if (exit_code != EXIT_SUCCESS)
+    return exit_code;
+
+  pool = apr_allocator_owner_get(svn_pool_create_allocator(!single_threaded));
+  err = svn_cmdline__get_utf8_argv(&utf8_argv, argc, cmdline_argv, pool);
+
+  /* Parse and handle just the stream redirection options.
+     We have to do this before we magic the Windows console. */
+  if (!err && options)
+    {
+      apr_getopt_t *os;
+
+      err = svn_cmdline__getopt_init(&os, argc, utf8_argv, pool);
+      if (!err)
+        os->interleave = interleave_options;
+
+      while (!err)
+        {
+          int opt_id;
+          const char *opt_arg;
+          apr_status_t apr_err;
+          svn_boolean_t redirect_handled;
+
+          apr_err = apr_getopt_long(os, options, &opt_id, &opt_arg);
+          if (APR_STATUS_IS_EOF(apr_err))
+            break;
+          else if (apr_err)
+            err = svn_error_wrap_apr(apr_err,
+                                     _("While parsing redirection options"),
+                                     SVN_VA_NULL);
+          else
+            err = svn_cmdline__handle_redirect(&redirect_handled,
+                                               opt_id, opt_arg, pool);
+        }
+    }
+
+  if (err)
+    {
+      if (error_stream)
+        svn_handle_error2(err, error_stream, TRUE, prefix);
+
+      svn_error_clear(err);
+      svn_pool_destroy(pool);
+      return EXIT_FAILURE;
+    }
+
+#ifdef USE_WIN32_CONSOLE_SHORTCUT
+  if (exit_code == EXIT_SUCCESS)
+    init_windows_console_shortcut();
+#endif
+
+  *utf8_argv_p = utf8_argv;
+  *global_pool = pool;
+  return exit_code;
 }
 
 
@@ -850,6 +946,19 @@ static svn_error_t *redirect_stderr(const char *target, apr_pool_t *pool)
     return svn_error_create(status, NULL, NULL);
 
   return SVN_NO_ERROR;
+}
+
+svn_boolean_t
+svn_cmdline__is_redirect_option(int opt_id)
+{
+  switch (opt_id)
+    {
+    case SVN_OPT__REDIRECT_STDIN:
+    case SVN_OPT__REDIRECT_STDOUT:
+    case SVN_OPT__REDIRECT_STDERR:
+      return TRUE;
+    }
+  return FALSE;
 }
 
 svn_error_t *
