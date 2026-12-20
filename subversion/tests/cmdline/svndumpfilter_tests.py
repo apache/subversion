@@ -775,7 +775,7 @@ def redirected_standard_streams(sbox):
     '--quiet', 'exclude', '/A/B/E', '/A/D/G', '/A/D/H',
     '--input', dumpfile, '--output', stdout_file, '--errors', stderr_file)
 
-  svntest.verify.verify_exit_code(None, exit_code, 0)
+  # Check that nothing was written to the standard output streams.
   svntest.verify.verify_outputs(None, output, errors, [], [],
                                 all_stdout=True, all_stderr=True)
 
@@ -784,6 +784,9 @@ def redirected_standard_streams(sbox):
     _verify_simple_dumpfilter_test(sbox, stdout.read())
     svntest.verify.verify_outputs(None, [], stderr.read(), [], '^$',
                                   all_stdout=True, all_stderr=True)
+
+  # Finally, check the program's exit code.
+  svntest.verify.verify_exit_code(None, exit_code, 0)
 
 
 ########################################################################
