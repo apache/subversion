@@ -753,6 +753,24 @@ def drop_all_empty_revisions(sbox):
       None, filtered_err, None, expected_err)
 
 
+def __run_svndumpfilter(*varargs):
+  import time
+
+  start = time.time()
+  assert all(isinstance(arg, (str, int)) for arg in varargs)
+
+  exit_code, stdout_lines, stderr_lines = svntest.main.spawn_process(
+    svntest.main.svndumpfilter_binary, -1, False, None, *varargs)
+
+  stop = time.time()
+  svntest.main.logger.info('<TIME = %.6f>' % (stop - start))
+  for x in stdout_lines:
+    svntest.main.logger.info(x.rstrip())
+  for x in stderr_lines:
+    svntest.main.logger.info(x.rstrip())
+
+  return exit_code, stdout_lines, stderr_lines
+
 def redirected_standard_streams(sbox):
   "standard stream redirection"
 
@@ -770,8 +788,12 @@ def redirected_standard_streams(sbox):
   assert not os.path.exists(stdout_file)
   assert not os.path.exists(stderr_file)
 
-  exit_code, output, errors = svntest.main.run_command(
-    svntest.main.svndumpfilter_binary, None, True,
+  # exit_code, output, errors = svntest.main.run_command(
+  #   svntest.main.svndumpfilter_binary, None, True,
+  #   '--quiet', 'exclude', '/A/B/E', '/A/D/G', '/A/D/H',
+  #   '--input', dumpfile, '--output', stdout_file, '--errors', stderr_file)
+
+  exit_code, output, errors = __run_svndumpfilter(
     '--quiet', 'exclude', '/A/B/E', '/A/D/G', '/A/D/H',
     '--input', dumpfile, '--output', stdout_file, '--errors', stderr_file)
 
@@ -781,9 +803,9 @@ def redirected_standard_streams(sbox):
 
   # Check that the named files were created and have expected contents.
   with open(stdout_file, 'rb') as stdout, open(stderr_file, 'r') as stderr:
-    _verify_simple_dumpfilter_test(sbox, stdout.read())
     svntest.verify.verify_outputs(None, [], stderr.read(), [], '^$',
                                   all_stdout=True, all_stderr=True)
+    _verify_simple_dumpfilter_test(sbox, stdout.read())
 
   # Finally, check the program's exit code.
   svntest.verify.verify_exit_code(None, exit_code, 0)
