@@ -1492,119 +1492,28 @@ svn_cmdline__cancellation_exit(void)
     }
 }
 
-#if defined(WIN32)
 
 svn_error_t *
-svn_cmdline__win32_get_cstring_argv(const char **cstring_argv_p[],
-                                    int argc,
-                                    const wchar_t *argv[],
-                                    apr_pool_t *result_pool)
-{
-  apr_array_header_t *cstring_argv;
-  int i;
-
-  cstring_argv = apr_array_make(result_pool, argc + 1, sizeof(const char *));
-
-  for (i = 0; i < argc; i++)
-    {
-      const wchar_t *arg = argv[i];
-      char *cstring_arg;
-      int rv;
-      BOOL used_default_char;
-
-      /* Passing -1 for the string length guarantees that the returned length
-         will account for a terminating null character. */
-      rv = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, arg, -1,
-                               NULL, 0, NULL, &used_default_char);
-      if (rv <= 0)
-        {
-          return svn_error_wrap_apr(apr_get_os_error(),
-                                    _("Conversion from UTF-16 failed"));
-        }
-      else if (used_default_char)
-        {
-          return svn_error_wrap_apr(APR_FROM_OS_ERROR(ERROR_NO_UNICODE_TRANSLATION),
-                                    _("Conversion from UTF-16 failed"));
-        }
-
-      cstring_arg = apr_palloc(result_pool, rv);
-      rv = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, arg, -1,
-                               cstring_arg, rv, NULL, &used_default_char);
-      if (rv <= 0)
-        {
-          return svn_error_wrap_apr(apr_get_os_error(),
-                                    _("Conversion from UTF-16 failed"));
-        }
-      else if (used_default_char)
-        {
-          return svn_error_wrap_apr(APR_FROM_OS_ERROR(ERROR_NO_UNICODE_TRANSLATION),
-                                    _("Conversion from UTF-16 failed"));
-        }
-
-      APR_ARRAY_PUSH(cstring_argv, const char *) = cstring_arg;
-    }
-
-  APR_ARRAY_PUSH(cstring_argv, const char *) = NULL;
-
-  *cstring_argv_p = (const char **)cstring_argv->elts;
-  return SVN_NO_ERROR;
-}
-
-svn_error_t *
-svn_cmdline__win32_get_utf8_argv(const char **utf8_argv_p[],
-                                 int argc,
-                                 const wchar_t *argv[],
-                                 apr_pool_t *result_pool)
+svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
+                           int argc,
+                           const svn_cmdline__argv_char_t *argv[],
+                           apr_pool_t *result_pool)
 {
   apr_array_header_t *utf8_argv;
   int i;
 
-  utf8_argv = apr_array_make(result_pool, argc + 1, sizeof(const char *));
+  utf8_argv = apr_array_make(result_pool, argc + 1, sizeof(**utf8_argv_p));
 
   for (i = 0; i < argc; i++)
     {
       const char *utf8_arg;
 
+#if defined(WIN32)
       SVN_ERR(svn_utf__win32_utf16_to_utf8(&utf8_arg, argv[i],
                                            NULL, result_pool));
-
-      APR_ARRAY_PUSH(utf8_argv, const char *) = utf8_arg;
-    }
-
-  APR_ARRAY_PUSH(utf8_argv, const char *) = NULL;
-
-  *utf8_argv_p = (const char **)utf8_argv->elts;
-  return SVN_NO_ERROR;
-}
-
-#endif
-
-svn_error_t *
-svn_cmdline__default_get_cstring_argv(const char **cstring_argv_p[],
-                                      int argc,
-                                      const char *argv[],
-                                      apr_pool_t *result_pool)
-{
-  *cstring_argv_p = argv;
-  return SVN_NO_ERROR;
-}
-
-svn_error_t *
-svn_cmdline__default_get_utf8_argv(const char **utf8_argv_p[],
-                                   int argc,
-                                   const char *argv[],
-                                   apr_pool_t *result_pool)
-{
-  apr_array_header_t *utf8_argv;
-  int i;
-
-  utf8_argv = apr_array_make(result_pool, argc + 1, sizeof(const char *));
-
-  for (i = 0; i < argc; i++)
-    {
-      const char *utf8_arg;
-
+#else
       SVN_ERR(svn_utf_cstring_to_utf8(&utf8_arg, argv[i], result_pool));
+#endif
 
       APR_ARRAY_PUSH(utf8_argv, const char *) = utf8_arg;
     }

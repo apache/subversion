@@ -281,47 +281,23 @@ svn_cmdline__stdin_readline(const char **result,
                             apr_pool_t *result_pool,
                             apr_pool_t *scratch_pool);
 
-#if defined(WIN32)
-/* Normalizes Windows-specific command line arguments, such as those passed
-   to wmain(), to the environment-specific code page. */
-svn_error_t *
-svn_cmdline__win32_get_cstring_argv(const char **cstring_argv_p[],
-                                    int argc,
-                                    const wchar_t *argv[],
-                                    apr_pool_t *result_pool);
-
-svn_error_t *
-svn_cmdline__win32_get_utf8_argv(const char **utf8_argv_p[],
-                                 int argc,
-                                 const wchar_t *argv[],
-                                 apr_pool_t *result_pool);
-#endif
-
-/* Default platform-agnostic handler that normalizes command line arguments
-   to the environment-specific code page. */
-svn_error_t *
-svn_cmdline__default_get_cstring_argv(const char **cstring_argv_p[],
-                                      int argc,
-                                      const char *argv[],
-                                      apr_pool_t *result_pool);
-
-svn_error_t *
-svn_cmdline__default_get_utf8_argv(const char **utf8_argv_p[],
-                                   int argc,
-                                   const char *argv[],
-                                   apr_pool_t *result_pool);
 
 #if defined(WIN32) && defined(_MSC_VER)
 typedef wchar_t svn_cmdline__argv_char_t;
 #define SVN_CMDLINE__MAIN wmain
-#define svn_cmdline__get_cstring_argv svn_cmdline__win32_get_cstring_argv
-#define svn_cmdline__get_utf8_argv svn_cmdline__win32_get_utf8_argv
 #else
 typedef char svn_cmdline__argv_char_t;
 #define SVN_CMDLINE__MAIN main
-#define svn_cmdline__get_cstring_argv svn_cmdline__default_get_cstring_argv
-#define svn_cmdline__get_utf8_argv svn_cmdline__default_get_utf8_argv
 #endif
+
+/* Convert the command line arguments, such as those passed to main(),
+   from the platform's encoding (which will be UTF-18-LE on Windows)
+   to the intenal UTF-8 representation. */
+svn_error_t *
+svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
+                           int argc,
+                           const svn_cmdline__argv_char_t *argv[],
+                           apr_pool_t *result_pool);
 
 /* Handle standard stream redirect options.
    See: SVN_OPT__REDIRECT_OPTION_DECLARATIONS in svn_opt_private.h.
