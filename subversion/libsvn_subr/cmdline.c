@@ -327,8 +327,11 @@ svn_cmdline_init(const char *progname, FILE *error_stream)
   return exit_code;
 }
 
-
-typedef apr_status_t (*open_std_stream_fn_t)(apr_file_t**, apr_pool_t*);
+/* This APR_THREAD_FUNC expands to __stdcall on Windows and is required
+   on 32-bit Windows for the function pointer to work as expected. We can't
+   use the APR_DECLARE() macro because the '*' ends up in the wrong place. */
+typedef apr_status_t (APR_THREAD_FUNC *open_std_stream_fn_t)(
+    apr_file_t **file_handle, apr_pool_t *pool);
 
 static svn_error_t *
 redirect_std_stream(const char *path, apr_uint32_t open_flags,
