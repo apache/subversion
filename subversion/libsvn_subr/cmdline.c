@@ -327,6 +327,7 @@ svn_cmdline_init(const char *progname, FILE *error_stream)
   return exit_code;
 }
 
+
 /* This APR_THREAD_FUNC expands to __stdcall on Windows and is required
    on 32-bit Windows for the function pointer to work as expected. We can't
    use the APR_DECLARE() macro because the '*' ends up in the wrong place. */
@@ -385,9 +386,33 @@ handle_redirect_option(int opt_id, const char *opt_arg, apr_pool_t *pool)
       break;
 
     case SVN_OPT__REDIRECT_STDERR:
-      SVN_ERR_W(redirect_std_stream(opt_arg, REDIRECT_OUTPUT_FLAGS,
-                                    apr_file_open_stderr, pool),
-                _("While redirecting standard error"));
+      {
+        svn_error_t *err;
+
+        if (0 != strcmp(opt_arg, "-"))
+          {
+            err = redirect_std_stream(opt_arg, REDIRECT_OUTPUT_FLAGS,
+                                      apr_file_open_stderr, pool);
+          }
+        else
+          {
+            /* Redirect stderr to stdout. */
+            apr_file_t *old_std_stream, *new_std_stream;
+            apr_status_t status;
+
+            status = apr_file_open_stdout(&new_std_stream, pool);
+            if (status == APR_SUCCESS)
+              status = apr_file_open_stderr(&old_std_stream, pool);
+            if (status == APR_SUCCESS)
+              status = apr_file_dup2(old_std_stream, new_std_stream, pool);
+            if (status != APR_SUCCESS)
+              err = svn_error_create(status, NULL, NULL);
+            else
+              err = SVN_NO_ERROR;
+          }
+
+        SVN_ERR_W(err, _("While redirecting standard error"));
+      }
       break;
     }
 
@@ -964,6 +989,7 @@ svn_cmdline__getopt_init(apr_getopt_t **os,
                               _("Error initializing command line arguments"));
   return SVN_NO_ERROR;
 }
+
 
 void
 svn_cmdline__print_xml_prop(svn_stringbuf_t **outstr,

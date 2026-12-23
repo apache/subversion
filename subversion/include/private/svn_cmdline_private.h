@@ -310,7 +310,7 @@ svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
                   svn_boolean_t interleave_options);
 
 /* Convert the command line arguments, such as those passed to main(),
-   from the platform's encoding (which will be UTF-18-LE on Windows)
+   from the platform's encoding (which will be UTF-16-LE on Windows)
    to the intenal UTF-8 representation. */
 svn_error_t *
 svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
