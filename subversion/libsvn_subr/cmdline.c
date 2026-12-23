@@ -311,6 +311,7 @@ make_progname_prefix(char *prefix, apr_size_t buf_size, const char *progname)
   strcat(prefix, ": ");
 }
 
+
 int
 svn_cmdline_init(const char *progname, FILE *error_stream)
 {
@@ -326,8 +327,69 @@ svn_cmdline_init(const char *progname, FILE *error_stream)
   return exit_code;
 }
 
+
+typedef apr_status_t (*open_std_stream_fn_t)(apr_file_t**, apr_pool_t*);
+
 static svn_error_t *
-handle_redirect(int opt_id, const char *opt_arg, apr_pool_t *pool);
+redirect_std_stream(const char *path, apr_uint32_t open_flags,
+                    open_std_stream_fn_t open_std_stream, apr_pool_t *pool)
+{
+  apr_file_t *old_std_stream, *new_std_stream;
+  apr_status_t status;
+
+  SVN_ERR(svn_io_file_open(&new_std_stream, path, open_flags,
+                           APR_OS_DEFAULT, pool));
+
+  status = open_std_stream(&old_std_stream, pool);
+  if (status == APR_SUCCESS)
+    status = apr_file_dup2(old_std_stream, new_std_stream, pool);
+
+  /* Always close the opened file. If the dup2 succeeded, the handle isn't
+     needed any more since the standard stream handle keeps the file open. */
+  apr_file_close(new_std_stream);
+
+  if (status != APR_SUCCESS)
+    return svn_error_create(status, NULL, NULL);
+
+  return SVN_NO_ERROR;
+}
+
+#define REDIRECT_INPUT_FLAGS (APR_READ | APR_BINARY | APR_BUFFERED)
+#define REDIRECT_OUTPUT_FLAGS (APR_WRITE | APR_CREATE | APR_TRUNCATE \
+                               | APR_BINARY | APR_BUFFERED)
+
+static svn_error_t *
+handle_redirect_option(int opt_id, const char *opt_arg, apr_pool_t *pool)
+{
+  switch (opt_id)
+    {
+    case SVN_OPT__REDIRECT_STDIN:
+      if (0 == strcmp(opt_arg, "-"))
+        return svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+                                _("Can't redirect standard input from itself"));
+      SVN_ERR_W(redirect_std_stream(opt_arg, REDIRECT_INPUT_FLAGS,
+                                    apr_file_open_stdin, pool),
+                _("While redirecting standard input"));
+      break;
+
+    case SVN_OPT__REDIRECT_STDOUT:
+      if (0 == strcmp(opt_arg, "-"))
+        return svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
+                                _("Can't redirect standard output to itself"));
+      SVN_ERR_W(redirect_std_stream(opt_arg, REDIRECT_OUTPUT_FLAGS,
+                                    apr_file_open_stdout, pool),
+                _("While redirecting standard output"));
+      break;
+
+    case SVN_OPT__REDIRECT_STDERR:
+      SVN_ERR_W(redirect_std_stream(opt_arg, REDIRECT_OUTPUT_FLAGS,
+                                    apr_file_open_stderr, pool),
+                _("While redirecting standard error"));
+      break;
+    }
+
+  return SVN_NO_ERROR;
+}
 
 int
 svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
@@ -376,7 +438,7 @@ svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
                                      _("While parsing redirection options"),
                                      SVN_VA_NULL);
           else
-            err = handle_redirect(opt_id, opt_arg, pool);
+            err = handle_redirect_option(opt_id, opt_arg, pool);
         }
     }
 
@@ -398,6 +460,20 @@ svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
   *utf8_argv_p = utf8_argv;
   *global_pool = pool;
   return exit_code;
+}
+
+
+svn_boolean_t
+svn_cmdline__is_redirect_option(int opt_id)
+{
+  switch (opt_id)
+    {
+    case SVN_OPT__REDIRECT_STDIN:
+    case SVN_OPT__REDIRECT_STDOUT:
+    case SVN_OPT__REDIRECT_STDERR:
+      return TRUE;
+    }
+  return FALSE;
 }
 
 
@@ -883,112 +959,6 @@ svn_cmdline__getopt_init(apr_getopt_t **os,
   if (apr_err)
     return svn_error_wrap_apr(apr_err,
                               _("Error initializing command line arguments"));
-  return SVN_NO_ERROR;
-}
-
-static svn_error_t *redirect_stdin(const char *source, apr_pool_t *pool)
-{
-  apr_file_t *old_stdin, *new_stdin;
-  apr_status_t status;
-
-  SVN_ERR(svn_io_file_open(&new_stdin, source,
-                           APR_READ | APR_BINARY | APR_BUFFERED | APR_XTHREAD,
-                           APR_OS_DEFAULT, pool));
-
-  status = apr_file_open_stdin(&old_stdin, pool);
-  if (status == APR_SUCCESS)
-    status = apr_file_dup2(old_stdin, new_stdin, pool);
-  if (status != APR_SUCCESS)
-    return svn_error_create(status, NULL, NULL);
-
-  return SVN_NO_ERROR;
-}
-
-#define REDIRECT_OUTPUT_FLAGS                         \
-  (APR_WRITE | APR_APPEND | APR_CREATE | APR_TRUNCATE \
-   | APR_BINARY | APR_BUFFERED | APR_XTHREAD)
-
-static svn_error_t *redirect_stdout(const char *target, apr_pool_t *pool)
-{
-  apr_file_t *old_stdout, *new_stdout;
-  apr_status_t status;
-
-  SVN_ERR(svn_io_file_open(&new_stdout, target, REDIRECT_OUTPUT_FLAGS,
-                           APR_OS_DEFAULT, pool));
-
-  status = apr_file_open_stdout(&old_stdout, pool);
-  if (status == APR_SUCCESS)
-    status = apr_file_dup2(old_stdout, new_stdout, pool);
-  if (status != APR_SUCCESS)
-    return svn_error_create(status, NULL, NULL);
-
-  return SVN_NO_ERROR;
-}
-
-static svn_error_t *redirect_stderr(const char *target, apr_pool_t *pool)
-{
-  apr_file_t *old_stderr, *new_stderr;
-  apr_status_t status;
-
-  if (0 == strcmp(target, "-"))
-    {
-      status = apr_file_open_stdout(&new_stderr, pool);
-      if (status != APR_SUCCESS)
-        return svn_error_create(status, NULL, NULL);
-    }
-  else
-    SVN_ERR(svn_io_file_open(&new_stderr, target, REDIRECT_OUTPUT_FLAGS,
-                             APR_OS_DEFAULT, pool));
-
-  status = apr_file_open_stderr(&old_stderr, pool);
-  if (status == APR_SUCCESS)
-    status = apr_file_dup2(old_stderr, new_stderr, pool);
-  if (status != APR_SUCCESS)
-    return svn_error_create(status, NULL, NULL);
-
-  return SVN_NO_ERROR;
-}
-
-svn_boolean_t
-svn_cmdline__is_redirect_option(int opt_id)
-{
-  switch (opt_id)
-    {
-    case SVN_OPT__REDIRECT_STDIN:
-    case SVN_OPT__REDIRECT_STDOUT:
-    case SVN_OPT__REDIRECT_STDERR:
-      return TRUE;
-    }
-  return FALSE;
-}
-
-static svn_error_t *
-handle_redirect(int opt_id, const char *opt_arg, apr_pool_t *pool)
-{
-  switch (opt_id)
-    {
-    case SVN_OPT__REDIRECT_STDIN:
-      if (0 == strcmp(opt_arg, "-"))
-        return svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
-                                _("Can't redirect standard input from itself"));
-      SVN_ERR_W(redirect_stdin(opt_arg, pool),
-                _("While redirecting standard input"));
-      break;
-
-    case SVN_OPT__REDIRECT_STDOUT:
-      if (0 == strcmp(opt_arg, "-"))
-        return svn_error_create(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
-                                _("Can't redirect standard output to itself"));
-      SVN_ERR_W(redirect_stdout(opt_arg, pool),
-                _("While redirecting standard output"));
-      break;
-
-    case SVN_OPT__REDIRECT_STDERR:
-      SVN_ERR_W(redirect_stderr(opt_arg, pool),
-                _("While redirecting standard error"));
-      break;
-    }
-
   return SVN_NO_ERROR;
 }
 
