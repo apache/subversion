@@ -34,6 +34,8 @@
 #include "svn_error.h"
 #include "svn_opt.h"
 
+#include "private/svn_private.h" /* for N_() */
+
 #ifdef __cplusplus
 extern "C" {
 #endif /* __cplusplus */

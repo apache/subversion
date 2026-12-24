@@ -318,6 +318,14 @@ svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
                            const svn_cmdline__argv_char_t *cmdline_argv[],
                            apr_pool_t *result_pool);
 
+/* Parse and implement redirect options.
+   Exposed here because it is used in tests. */
+svn_error_t *
+svn_cmdline__parse_redirect_options(int argc, const char *argv[],
+                                    const apr_getopt_option_t *options,
+                                    svn_boolean_t interleave_options,
+                                    apr_pool_t *pool);
+
 /* Check if an option index is a standard stream redirection option. */
 svn_boolean_t
 svn_cmdline__is_redirect_option(int opt_id);

@@ -157,6 +157,22 @@ extern "C" {
           tst_int2, tst_int1, __FILE__, __LINE__);                \
   } while(0)
 
+ /** Handy macro for testing unsigned (e.g. size_t) integer equality.
+  */
+#define SVN_TEST_UINT_ASSERT(expr, expected_expr)                 \
+  do {                                                            \
+    apr_uint64_t tst_actual = (expr);                             \
+    apr_uint64_t tst_expected = (expected_expr);                  \
+                                                                  \
+    if (tst_actual != tst_expected)                               \
+      return svn_error_createf(SVN_ERR_TEST_FAILED, NULL,         \
+          "Integers not equal\n"                                  \
+          "  Expected: %" APR_UINT64_T_FMT "\n"                   \
+          "     Found: %" APR_UINT64_T_FMT "\n"                   \
+          "  at %s:%d",                                           \
+          tst_expected, tst_actual, __FILE__, __LINE__);          \
+  } while(0)
+
 /** Handy macro for testing apr_time_t equality.
  *
  * WITHIN_EXPR specifies the proximity of the comparison.

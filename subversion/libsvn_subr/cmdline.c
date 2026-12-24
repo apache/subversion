@@ -419,6 +419,39 @@ handle_redirect_option(int opt_id, const char *opt_arg, apr_pool_t *pool)
   return SVN_NO_ERROR;
 }
 
+svn_error_t *
+svn_cmdline__parse_redirect_options(int argc, const char *argv[],
+                                    const apr_getopt_option_t *options,
+                                    svn_boolean_t interleave_options,
+                                    apr_pool_t *pool)
+{
+  svn_error_t *err;
+  apr_getopt_t *os;
+
+  err = svn_cmdline__getopt_init(&os, argc, argv, pool);
+  if (!err)
+    os->interleave = interleave_options;
+
+  while (!err)
+    {
+      int opt_id;
+      const char *opt_arg;
+      apr_status_t apr_err;
+
+      apr_err = apr_getopt_long(os, options, &opt_id, &opt_arg);
+      if (APR_STATUS_IS_EOF(apr_err))
+        break;
+      else if (apr_err)
+        err = svn_error_wrap_apr(apr_err,
+                                 _("While parsing redirection options"),
+                                 SVN_VA_NULL);
+      else
+        err = handle_redirect_option(opt_id, opt_arg, pool);
+    }
+
+  return svn_error_trace(err);
+}
+
 int
 svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
                   svn_boolean_t single_threaded,
@@ -445,30 +478,8 @@ svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
   /* Parse and handle just the stream redirection options.
      We have to do this before we magic the Windows console. */
   if (!err && options)
-    {
-      apr_getopt_t *os;
-
-      err = svn_cmdline__getopt_init(&os, argc, utf8_argv, pool);
-      if (!err)
-        os->interleave = interleave_options;
-
-      while (!err)
-        {
-          int opt_id;
-          const char *opt_arg;
-          apr_status_t apr_err;
-
-          apr_err = apr_getopt_long(os, options, &opt_id, &opt_arg);
-          if (APR_STATUS_IS_EOF(apr_err))
-            break;
-          else if (apr_err)
-            err = svn_error_wrap_apr(apr_err,
-                                     _("While parsing redirection options"),
-                                     SVN_VA_NULL);
-          else
-            err = handle_redirect_option(opt_id, opt_arg, pool);
-        }
-    }
+    err = svn_cmdline__parse_redirect_options(
+        argc, utf8_argv, options, interleave_options, pool);
 
   if (err)
     {
