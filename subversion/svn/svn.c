@@ -449,7 +449,8 @@ svn_cl__cmd_table_main[] =
      "\n"), N_(
      "  The selection of items to add may be influenced by the 'ignores' feature.\n"
      "  Properties may be attached to the items as configured by the 'auto-props'\n"
-     "  feature.\n"), N_(
+     "  feature.\n"
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be specified at the\n"
      "  end of PATH to avoid interpreting the first @ as a peg revision indicator.\n"
     )},
@@ -524,7 +525,7 @@ svn_cl__cmd_table_main[] =
      "Associate (or dissociate) changelist CLNAME with the named files.\n"
      "usage: 1. changelist CLNAME PATH[@]...\n"
      "       2. changelist --remove PATH[@]...\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be specified at the\n"
      "  end of PATH to avoid interpreting the first @ as a peg revision indicator.\n"
     )},
@@ -594,7 +595,8 @@ svn_cl__cmd_table_main[] =
      "\n"), N_(
      "  3. If the --vacuum-pristines option is given, remove pristine copies of\n"
      "    files which are stored inside the .svn directory and which are no longer\n"
-     "    referenced by any file in the working copy.\n"), N_(
+     "    referenced by any file in the working copy.\n"
+     "\n"), N_(
      "  If WCPATH contains an @ character, an additional @ must be specified at the\n"
      "  end of WCPATH to avoid interpreting the first @ as a peg revision indicator.\n"
     )},
@@ -614,7 +616,8 @@ svn_cl__cmd_table_main[] =
      "\n"), N_(
      "  If --include-externals is given, also commit file and directory\n"
      "  externals reached by recursion. Do not commit externals with a\n"
-     "  fixed revision.\n"), N_(
+     "  fixed revision.\n"
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be specified at the\n"
      "  end of PATH to avoid interpreting the first @ as a peg revision indicator.\n"
     )},
@@ -659,7 +662,8 @@ svn_cl__cmd_table_main[] =
      "    not be removed unless the --force or --keep-local option is given.\n"
      "\n"), N_(
      "  2. Each item specified by a URL is deleted from the repository\n"
-     "    via an immediate commit.\n"), N_(
+     "    via an immediate commit.\n"
+     "\n"), N_(
      "  If PATH or URL contains an @ character, an additional @ must be specified\n"
      "  at the end of PATH to avoid interpreting the first @ as a peg revision\n"
      "  indicator.\n"
@@ -728,7 +732,8 @@ svn_cl__cmd_table_main[] =
      "     not under version control will not be copied.\n"
      "\n"), N_(
      "  If specified, PEGREV determines in which revision the target is first\n"
-     "  looked up.\n"), N_(
+     "  looked up.\n"
+     "\n"), N_(
      "  If UNVERSIONED_PATH contains an @ character, an additional @ must be\n"
      "  specified at the end of UNVERSIONED_PATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -993,7 +998,7 @@ svn_cl__cmd_table_main[] =
      "    ^/tags/3.0; assuming that tag 2.0 was created in revision 100:\n"
      "      svn log -rHEAD:100 ^/tags/3.0\n"
      "\n"), N_(
-     "    If ^/trunk/foo.c was moved to ^/trunk/bar.c' in revision 22, 'svn log -v'\n"
+     "    If ^/trunk/foo.c was moved to ^/trunk/bar.c in revision 22, 'svn log -v'\n"
      "    shows a deletion and a copy in its changed paths list, such as:\n"
      "       D /trunk/foo.c\n"
      "       A /trunk/bar.c (from /trunk/foo.c:21)\n"
@@ -1394,7 +1399,7 @@ svn_cl__cmd_table_main[] =
      "\n"), N_(
      "  In both cases, all the intermediate directories must already exist,\n"
      "  unless the --parents option is given.\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH or URL contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH/URL to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1419,7 +1424,7 @@ svn_cl__cmd_table_main[] =
      "  To avoid unnecessary conflicts, it is recommended to run 'svn update'\n"
      "  to update the subtree to a single revision before moving it.\n"
      "  The --allow-mixed-revisions option is provided for backward compatibility.\n"
-    ), N_(
+     "\n"), N_(
      "  If any SRC contains an @ character, an additional @ must be\n"
      "  specified at the end of that SRC to avoid interpreting the\n"
      "  first @ as a peg revision indicator. This does not apply to DST.\n"
@@ -1472,7 +1477,7 @@ svn_cl__cmd_table_main[] =
      "        To avoid rejects, first update to the revision N using\n"
      "        'svn update -r N', apply the patch, and then update back to the\n"
      "        HEAD revision. This way, conflicts can be resolved interactively.\n"
-    ), N_(
+     "\n"), N_(
      "  If WCPATH contains an @ character, an additional @ must be\n"
      "  specified at the end of WCPATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1490,7 +1495,7 @@ svn_cl__cmd_table_main[] =
      "     TARGET only determines which repository to access.\n"
      "\n"), N_(
      "  See 'svn help propset' for descriptions of the svn:* special properties.\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH or TARGET contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH or TARGET to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1507,7 +1512,7 @@ svn_cl__cmd_table_main[] =
      "     TARGET only determines which repository to access.\n"
      "\n"), N_(
      "  See 'svn help propset' for descriptions of the svn:* special properties.\n"
-    ), N_(
+     "\n"), N_(
      "  If TARGET contains an @ character, an additional @ must be\n"
      "  specified at the end of TARGET to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1535,7 +1540,7 @@ svn_cl__cmd_table_main[] =
      "  (useful when redirecting a binary property value to a file, for example).\n"
      "\n"), N_(
      "  See 'svn help propset' for descriptions of the svn:* special properties.\n"
-    ), N_(
+     "\n"), N_(
      "  If TARGET contains an @ character, an additional @ must be\n"
      "  specified at the end of TARGET to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1559,7 +1564,7 @@ svn_cl__cmd_table_main[] =
      "  --verbose'.  With --quiet, the paths are not printed.\n"
      "\n"), N_(
      "  See 'svn help propset' for descriptions of the svn:* special properties.\n"
-    ), N_(
+     "\n"), N_(
      "  If TARGET contains an @ character, an additional @ must be\n"
      "  specified at the end of TARGET to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1655,7 +1660,7 @@ svn_cl__cmd_table_main[] =
      "      The ambiguous format 'relative_path relative_path' is taken as\n"
      "      'relative_url relative_path' with peg revision support.\n"
      "      Lines starting with a '#' character are ignored.\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH or TARGET contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH or TARGET to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1739,7 +1744,7 @@ svn_cl__cmd_table_main[] =
      "  files manually or with 'svn merge'. It may be necessary to discard some\n"
      "  local changes with 'svn revert'. Files or directories might have to be\n"
      "  copied, deleted, or moved.\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1759,7 +1764,7 @@ svn_cl__cmd_table_main[] =
      "  remove conflict markers; it merely removes the conflict-related\n"
      "  artifact files and allows PATH to be committed again.  It has been\n"
      "  deprecated in favor of running 'svn resolve --accept working'.\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1776,7 +1781,7 @@ svn_cl__cmd_table_main[] =
      "  This subcommand does not revert already committed changes.\n"
      "  For information about undoing already committed changes, search\n"
      "  the output of 'svn help merge' for 'undo'.\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1876,7 +1881,7 @@ svn_cl__cmd_table_main[] =
      "    !     C wc/qaz.c\n"
      "          >   local missing, incoming edit upon update\n"
      "    D       wc/qax.c\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1941,7 +1946,7 @@ svn_cl__cmd_table_main[] =
      "usage: unlock TARGET[@]...\n"
      "\n"), N_(
      "  Use --force to break a lock held by another user or working copy.\n"
-    ), N_(
+     "\n"), N_(
      "  If TARGET contains an @ character, an additional @ must be\n"
      "  specified at the end of TARGET to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -1995,7 +2000,7 @@ svn_cl__cmd_table_main[] =
      "\n"), N_(
      "  Use the --set-depth option to set a new working copy depth on the\n"
      "  targets of this operation.\n"
-    ), N_(
+     "\n"), N_(
      "  If PATH contains an @ character, an additional @ must be\n"
      "  specified at the end of PATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"
@@ -2020,7 +2025,7 @@ svn_cl__cmd_table_main[] =
      "  Only upgrades are supported, not downgrades.\n"
      "\n"), N_(
      "  Local modifications are preserved.\n"
-    ), N_(
+     "\n"), N_(
      "  If WCPATH contains an @ character, an additional @ must be\n"
      "  specified at the end of WCPATH to avoid interpreting the\n"
      "  first @ as a peg revision indicator.\n"

@@ -68,6 +68,7 @@ Blanket commit access:
         vinc17   Vincent Lefevre <vincent@vinc17.net>
         rinrab   Timofei Zhakov <tima@chemodax.net>
        minfrin   Graham Leggett <minfrin@sharp.fm>
+     lyalyakin   Pavel Lyalyakin <pavel.lyalyakin@visualsvn.com>
 
 [[END ACTIVE FULL COMMITTERS.  LEAVE THIS LINE HERE; SCRIPTS LOOK FOR IT.]]
 
@@ -178,7 +179,6 @@ Commit access for specific areas:
       prabhugs   Prabhu Gnana Sundar <pprabhugs@gmail.com>   (verify-keep-going)
         schabi   Markus Schaber <schabi@apache.org>          (testsuite)
            gbg   Gabriela Gibson <gabriela.gibson@gmail.com> (gtest)
-     lyalyakin   Pavel Lyalyakin <pavel.lyalyakin@visualsvn.com> (site)
 
   Translation of message files:
 
