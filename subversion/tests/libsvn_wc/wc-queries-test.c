@@ -244,6 +244,8 @@ stmt_matches_wc_format(int stmt_num,
     case STMT_INSERT_OR_IGNORE_PRISTINE_F31:
     case STMT_UPSERT_PRISTINE_F31:
     case STMT_SELECT_PRISTINE_F31:
+      return (wc_format >= 31);
+
     case STMT_INSERT_OR_IGNORE_PRISTINE_F32:
     case STMT_UPSERT_PRISTINE_F32:
     case STMT_SELECT_PRISTINE_F32:
@@ -252,9 +254,15 @@ stmt_matches_wc_format(int stmt_num,
     case STMT_TEXTBASE_REMOVE_REF:
     case STMT_TEXTBASE_WALK:
     case STMT_TEXTBASE_SYNC:
+      return (wc_format >= SVN_WC__HAS_OPTIONAL_PRISTINE);
+
     case STMT_SELECT_SETTINGS:
     case STMT_UPSERT_SETTINGS:
-      return (wc_format >= 32);
+      return (wc_format >= SVN_WC__HAS_SETTINGS);
+
+    case STMT_SELECT_SETTINGS_PRISTINE_BLOB_COMPRESS:
+    case STMT_UPSERT_SETTINGS_PRISTINE_BLOB_COMPRESS:
+      return (wc_format >= SVN_WC__HAS_SETTINGS_PRISTINE_BLOB_COMPRESS);
     }
   return TRUE;
 }
