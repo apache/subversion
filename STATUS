@@ -85,6 +85,15 @@ Candidate changes:
    Votes:
      +1: brane
 
+ * r1942929
+   Fix poor performance of 'svn cleanup' on Windows with ReFS.
+   Justification:
+     User reported issue.
+   Branch:
+     1.14.x-r1942929
+   Votes:
+     +1: brane
+
 Veto-blocked changes:
 =====================
 
