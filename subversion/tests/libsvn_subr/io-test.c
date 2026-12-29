@@ -1417,10 +1417,13 @@ static svn_error_t *
 test_rmtree_all_writable(apr_pool_t *pool)
 {
   const char *dir_path = NULL;
+  svn_node_kind_t kind;
 
   SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_all_writable",
                           FALSE, FALSE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
+  SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
+  SVN_TEST_ASSERT(kind == svn_node_none);
   return SVN_NO_ERROR;
 }
 
@@ -1429,10 +1432,13 @@ static svn_error_t *
 test_rmtree_file_readonly(apr_pool_t *pool)
 {
   const char *dir_path = NULL;
+  svn_node_kind_t kind;
 
   SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_file_readonly",
                           FALSE, TRUE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
+  SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
+  SVN_TEST_ASSERT(kind == svn_node_none);
   return SVN_NO_ERROR;
 }
 
@@ -1441,10 +1447,13 @@ static svn_error_t *
 test_rmtree_dir_readonly(apr_pool_t *pool)
 {
   const char *dir_path = NULL;
+  svn_node_kind_t kind;
 
   SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_dir_readonly",
                           TRUE, FALSE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
+  SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
+  SVN_TEST_ASSERT(kind == svn_node_none);
   return SVN_NO_ERROR;
 }
 
@@ -1453,10 +1462,13 @@ static svn_error_t *
 test_rmtree_all_readonly(apr_pool_t *pool)
 {
   const char *dir_path = NULL;
+  svn_node_kind_t kind;
 
   SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_all_readonly",
                           TRUE, TRUE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
+  SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
+  SVN_TEST_ASSERT(kind == svn_node_none);
   return SVN_NO_ERROR;
 }
 
