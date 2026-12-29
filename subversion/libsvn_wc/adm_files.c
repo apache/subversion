@@ -183,17 +183,6 @@ svn_wc__open_adm_stream(svn_stream_t **stream,
 /*** Checking for and creating administrative subdirs. ***/
 
 
-/* */
-static svn_error_t *
-init_adm_tmp_area(const char *path, apr_pool_t *pool)
-{
-  /* SVN_WC__ADM_TMP */
-  SVN_ERR(make_adm_subdir(path, SVN_WC__ADM_TMP, pool));
-
-  return SVN_NO_ERROR;
-}
-
-
 /* Set up a new adm area for PATH, with REPOS_* as the repos info, and
    INITIAL_REV as the starting revision.  The entries file starts out
    marked as 'incomplete.  The adm area starts out locked; remember to
@@ -219,12 +208,12 @@ init_adm(svn_wc__db_t *db,
   /* SVN_WC__ADM_PRISTINE */
   SVN_ERR(make_adm_subdir(local_abspath, SVN_WC__ADM_PRISTINE, pool));
 
+  /* SVN_WC__ADM_TMP */
+  SVN_ERR(make_adm_subdir(local_abspath, SVN_WC__ADM_TMP, pool));
+
   /* ### want to add another directory? do a format bump to ensure that
      ### all existing working copies get the new directories. or maybe
      ### create-on-demand (more expensive)  */
-
-  /** Init the tmp area. ***/
-  SVN_ERR(init_adm_tmp_area(local_abspath, pool));
 
   /* Create the SDB. */
   SVN_ERR(svn_wc__db_init(db, target_format, local_abspath,
@@ -463,18 +452,37 @@ svn_wc__adm_cleanup_tmp_area(svn_wc__db_t *db,
                              apr_pool_t *scratch_pool)
 {
   const char *tmp_path;
+  svn_node_kind_t kind;
 
   SVN_ERR_ASSERT(svn_dirent_is_absolute(adm_abspath));
 
   SVN_ERR(svn_wc__write_check(db, adm_abspath, scratch_pool));
 
-  /* Get the path to the tmp area, and blow it away. */
+  /* Get the path to the tmp area. */
   tmp_path = svn_wc__adm_child(adm_abspath, SVN_WC__ADM_TMP, scratch_pool);
 
-  SVN_ERR(svn_io_remove_dir2(tmp_path, TRUE, NULL, NULL, scratch_pool));
+  /* Someone may have deleted the tmp area, recreate it if that's the case. */
+  SVN_ERR(svn_io_check_path(tmp_path, &kind, scratch_pool));
+  if (kind != svn_node_dir)
+    {
+      /* Something exists that's not a directory? Nope. The tmp area
+         is local to the working copy for good reasons, we don't want
+         symlinks or device files or other unnatural things here. */
+      if (kind != svn_node_none)
+        SVN_ERR(svn_io_remove_file2(tmp_path, FALSE, scratch_pool));
+      SVN_ERR(svn_io_dir_make(tmp_path, APR_OS_DEFAULT, scratch_pool));
+    }
+  else
+    {
+      /* Remove the tmp area's contents. We intentionally do not remove the
+         directory itself because that causes performance problems on Windows
+         with ReFS (Dev Drive). See discussion on users@:
+         https://lists.apache.org/thread/fyp4ffv83fycl0o7w4sjw0wovgo1ho5h */
+      SVN_ERR(svn_io_remove_dir_contents(tmp_path, FALSE,
+                                         NULL, NULL, scratch_pool));
+    }
 
-  /* Now, rebuild the tmp area. */
-  return svn_error_trace(init_adm_tmp_area(adm_abspath, scratch_pool));
+  return SVN_NO_ERROR;
 }
 
 

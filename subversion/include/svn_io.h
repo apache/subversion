@@ -1764,6 +1764,24 @@ svn_error_t *
 svn_io_remove_dir(const char *path,
                   apr_pool_t *pool);
 
+/** Recursively remove the @b contents of directory @a path.
+ * @a path is utf8-encoded. If @a ignore_enoent is @c TRUE, don't fail if the
+ * target directory doesn't exist.  Use @a pool for temporary allocations.
+ *
+ * Because recursive delete of a directory tree can be a lengthy operation,
+ * provide @a cancel_func and @a cancel_baton for interruptibility.
+ *
+ * @note This function is similar to svn_io_remove_dir2() except that the
+ *       top-level directory @a path is not deleted.
+ * @since New in 1.16.
+ */
+svn_error_t *
+svn_io_remove_dir_contents(const char *path,
+                           svn_boolean_t ignore_enoent,
+                           svn_cancel_func_t cancel_func,
+                           void *cancel_baton,
+                           apr_pool_t *pool);
+
 /** Read all of the disk entries in directory @a path, a utf8-encoded
  * path.  Set @a *dirents to a hash mapping dirent names (<tt>char *</tt>) to
  * undefined non-NULL values, allocated in @a pool.
