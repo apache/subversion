@@ -924,7 +924,6 @@ ignore_enoent(apr_pool_t *pool)
   /* Path does not exist. */
   path = svn_dirent_join(tmp_dir, "not-present", pool);
   SVN_ERR(svn_io_remove_dir2(path, TRUE, NULL, NULL, pool));
-  SVN_ERR(svn_io__r1942929_remove_dir_contents(path, TRUE, NULL, NULL, pool));
   SVN_ERR(svn_io_remove_file2(path, TRUE, pool));
   SVN_ERR(svn_io_set_file_read_only(path, TRUE, pool));
   SVN_ERR(svn_io_set_file_read_write(path, TRUE, pool));
@@ -936,7 +935,6 @@ ignore_enoent(apr_pool_t *pool)
   /* Neither path nor parent exists. */
   path = svn_dirent_join(path, "not-present", pool);
   SVN_ERR(svn_io_remove_dir2(path, TRUE, NULL, NULL, pool));
-  SVN_ERR(svn_io__r1942929_remove_dir_contents(path, TRUE, NULL, NULL, pool));
   SVN_ERR(svn_io_remove_file2(path, TRUE, pool));
   SVN_ERR(svn_io_set_file_read_only(path, TRUE, pool));
   SVN_ERR(svn_io_set_file_read_write(path, TRUE, pool));
@@ -956,7 +954,6 @@ ignore_enoent(apr_pool_t *pool)
   /* Path does not exist as child of file. */
   path = svn_dirent_join(path, "not-present", pool);
   SVN_ERR(svn_io_remove_dir2(path, TRUE, NULL, NULL, pool));
-  SVN_ERR(svn_io__r1942929_remove_dir_contents(path, TRUE, NULL, NULL, pool));
   SVN_ERR(svn_io_remove_file2(path, TRUE, pool));
   SVN_ERR(svn_io_set_file_read_only(path, TRUE, pool));
   SVN_ERR(svn_io_set_file_read_write(path, TRUE, pool));
@@ -1463,20 +1460,6 @@ test_rmtree_all_readonly(apr_pool_t *pool)
   return SVN_NO_ERROR;
 }
 
-static svn_error_t *
-test_remove_dir_contents(apr_pool_t *pool)
-{
-  const char *dir_path = NULL;
-  svn_node_kind_t kind;
-
-  SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_all_writable",
-                          FALSE, FALSE, pool));
-  SVN_ERR(svn_io__r1942929_remove_dir_contents(dir_path, FALSE,
-                                               NULL, NULL, pool));
-  SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
-  SVN_TEST_ASSERT(kind == svn_node_dir);
-  return SVN_NO_ERROR;
-}
 
 /* The test table.  */
 
@@ -1533,8 +1516,6 @@ static struct svn_test_descriptor_t test_funcs[] =
                    "test svn_io_remove_dir2() with read-only directory"),
     SVN_TEST_PASS2(test_rmtree_all_readonly,
                    "test svn_io_remove_dir2() with read-only tree"),
-    SVN_TEST_PASS2(test_remove_dir_contents,
-                   "test svn_io_remove_dir_contents()"),
     SVN_TEST_NULL
   };
 

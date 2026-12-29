@@ -3030,11 +3030,10 @@ svn_io_remove_dir(const char *path, apr_pool_t *pool)
    directory.
 
    This is a function to perform the equivalent of 'rm -rf'. */
-static svn_error_t *
-remove_dir_contents(const char *path, unsigned depth,
-                    svn_boolean_t ignore_enoent,
-                    svn_cancel_func_t cancel_func, void *cancel_baton,
-                    apr_pool_t *pool)
+svn_error_t *
+svn_io_remove_dir2(const char *path, svn_boolean_t ignore_enoent,
+                   svn_cancel_func_t cancel_func, void *cancel_baton,
+                   apr_pool_t *pool)
 {
   svn_error_t *err;
   apr_pool_t *subpool;
@@ -3078,8 +3077,8 @@ remove_dir_contents(const char *path, unsigned depth,
       if (dirent->kind == svn_node_dir)
         {
           /* Don't check for cancellation, the callee will immediately do so */
-          SVN_ERR(remove_dir_contents(fullpath, depth + 1, FALSE,
-                                      cancel_func, cancel_baton, subpool));
+          SVN_ERR(svn_io_remove_dir2(fullpath, FALSE, cancel_func,
+                                     cancel_baton, subpool));
         }
       else
         {
@@ -3096,33 +3095,7 @@ remove_dir_contents(const char *path, unsigned depth,
 
   svn_pool_destroy(subpool);
 
-  if (depth > 0)
-    return svn_error_trace(svn_io_dir_remove_nonrecursive(path, pool));
-  return SVN_NO_ERROR;
-}
-
-svn_error_t *
-svn_io_remove_dir2(const char *path,
-                   svn_boolean_t ignore_enoent,
-                   svn_cancel_func_t cancel_func,
-                   void *cancel_baton,
-                   apr_pool_t *pool)
-{
-  /* Trick remove_dir_contents() into deleting the top-level directory
-     by setting the initial depth to 1 instead of 0. */
-  return svn_error_trace(remove_dir_contents(path, 1, ignore_enoent,
-                                             cancel_func, cancel_baton, pool));
-}
-
-svn_error_t *
-svn_io__r1942929_remove_dir_contents(const char *path,
-                                     svn_boolean_t ignore_enoent,
-                                     svn_cancel_func_t cancel_func,
-                                     void *cancel_baton,
-                                     apr_pool_t *pool)
-{
-  return svn_error_trace(remove_dir_contents(path, 0, ignore_enoent,
-                                             cancel_func, cancel_baton, pool));
+  return svn_io_dir_remove_nonrecursive(path, pool);
 }
 
 svn_error_t *
