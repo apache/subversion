@@ -31,7 +31,6 @@
 #include "svn_ra.h"
 #include "svn_repos.h"
 #include "svn_path.h"
-#include "svn_utf.h"
 #include "svn_private_config.h"
 #include "svn_string.h"
 #include "svn_props.h"
@@ -81,9 +80,10 @@ enum svn_svnrdump__longopt_t
                                    opt_non_interactive, \
                                    opt_force_interactive
 
-static const svn_opt_subcommand_desc3_t svnrdump__cmd_table[] =
+static const svn_opt_subcommand_desc4_t svnrdump__cmd_table[] =
 {
-  { "dump", dump_cmd, { 0 }, {N_(
+  { "dump", "Dump content of a repository at remote URL to stdout.",
+    dump_cmd, { 0 }, {N_(
        "usage: svnrdump dump URL [-r LOWER[:UPPER]]\n"
        "\n"), N_(
        "Dump revisions LOWER to UPPER of repository at remote URL to stdout\n"
@@ -92,20 +92,18 @@ static const svn_opt_subcommand_desc3_t svnrdump__cmd_table[] =
     )},
     { 'r', 'q', opt_incremental, 'F', SVN_SVNRDUMP__BASE_OPTIONS },
     {{'F', N_("write to file ARG instead of stdout")}} },
-  { "load", load_cmd, { 0 }, {N_(
+  { "load", "Load a 'dumpfile' given on stdin to a repository at remote URL.",
+    load_cmd, { 0 }, {N_(
        "usage: svnrdump load URL\n"
-       "\n"), N_(
-       "Load a 'dumpfile' given on stdin to a repository at remote URL.\n"
     )},
     { 'q', opt_skip_revprop, 'F', SVN_SVNRDUMP__BASE_OPTIONS },
     {{'F', N_("read from file ARG instead of stdin")}} },
-  { "help", 0, { "?", "h" }, {N_(
+  { "help", "Describe the usage of this program or its subcommands.",
+    0, { "?", "h" }, {N_(
        "usage: svnrdump help [SUBCOMMAND...]\n"
-       "\n"), N_(
-       "Describe the usage of this program or its subcommands.\n"
     )},
-    { 0 } },
-  { NULL, NULL, { 0 }, {NULL}, { 0 } }
+    { 'v' } },
+  { NULL, NULL, NULL, { 0 }, {NULL}, { 0 } }
 };
 
 static const apr_getopt_option_t svnrdump__options[] =
@@ -168,6 +166,8 @@ static const apr_getopt_option_t svnrdump__options[] =
                        "separately classified certificate errors).")},
     {"file",          'F', 1,
                       N_("read/write file ARG instead of stdin/stdout")},
+    {"verbose",       'v', 0,
+                      N_("print subcommand descriptions")},
     {0, 0, 0, 0}
   };
 
@@ -196,6 +196,7 @@ typedef struct opt_baton_t {
   svn_boolean_t quiet;
   svn_boolean_t incremental;
   apr_hash_t *skip_revprops;
+  svn_boolean_t verbose;
 } opt_baton_t;
 
 /* Print dumpstream-formatted information about REVISION.
@@ -622,7 +623,7 @@ version(const char *progname,
                          pool);
 
   SVN_ERR(svn_ra_print_modules(version_footer, pool));
-  return svn_opt_print_help5(NULL, ensure_appname(progname, pool),
+  return svn_opt_print_help6(NULL, ensure_appname(progname, pool),
                              TRUE, quiet, FALSE, version_footer->data,
                              NULL, NULL, NULL, NULL, NULL, pool);
 }
@@ -673,6 +674,8 @@ help_cmd(apr_getopt_t *os,
          void *baton,
          apr_pool_t *pool)
 {
+  opt_baton_t *opt_baton = baton;
+
   const char *header =
     _("general usage: svnrdump SUBCOMMAND URL [-r LOWER[:UPPER]]\n"
       "Subversion remote repository dump and load tool.\n"
@@ -681,7 +684,9 @@ help_cmd(apr_getopt_t *os,
       "\n"
       "Available subcommands:\n");
 
-  return svn_opt_print_help5(os, "svnrdump", FALSE, FALSE, FALSE, NULL,
+  return svn_opt_print_help6(os, "svnrdump", FALSE, FALSE,
+                             opt_baton ? opt_baton->verbose : FALSE,
+                             NULL,
                              header, svnrdump__cmd_table, svnrdump__options,
                              NULL, NULL, pool);
 }
@@ -790,7 +795,7 @@ sub_main(int *exit_code,
          apr_pool_t *pool)
 {
   svn_error_t *err = SVN_NO_ERROR;
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   opt_baton_t *opt_baton;
   svn_revnum_t latest_revision = SVN_INVALID_REVNUM;
   const char *config_dir = NULL;
@@ -811,7 +816,7 @@ sub_main(int *exit_code,
   svn_boolean_t read_pass_from_stdin = FALSE;
   const char **argv;
 
-  SVN_ERR(svn_cmdline__get_cstring_argv(&argv, argc, cmdline_argv, pool));
+  SVN_ERR(svn_cmdline__get_utf8_argv(&argv, argc, cmdline_argv, pool));
 
   opt_baton = apr_pcalloc(pool, sizeof(*opt_baton));
   opt_baton->start_revision.kind = svn_opt_revision_unspecified;
@@ -865,11 +870,9 @@ sub_main(int *exit_code,
                                        &(opt_baton->end_revision),
                                        opt_arg, pool) != 0)
               {
-                const char *utf8_opt_arg;
-                SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
                 return svn_error_createf(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
                                          _("Syntax error in revision "
-                                           "argument '%s'"), utf8_opt_arg);
+                                           "argument '%s'"), opt_arg);
               }
           }
           break;
@@ -886,10 +889,10 @@ sub_main(int *exit_code,
           opt_baton->help = TRUE;
           break;
         case opt_auth_username:
-          SVN_ERR(svn_utf_cstring_to_utf8(&username, opt_arg, pool));
+          username = apr_pstrdup(pool, opt_arg);
           break;
         case opt_auth_password:
-          SVN_ERR(svn_utf_cstring_to_utf8(&password, opt_arg, pool));
+          password = apr_pstrdup(pool, opt_arg);
           break;
         case opt_auth_password_from_stdin:
           read_pass_from_stdin = TRUE;
@@ -907,14 +910,12 @@ sub_main(int *exit_code,
           opt_baton->incremental = TRUE;
           break;
         case opt_skip_revprop:
-          SVN_ERR(svn_utf_cstring_to_utf8(&opt_arg, opt_arg, pool));
           svn_hash_sets(opt_baton->skip_revprops, opt_arg, opt_arg);
           break;
         case opt_trust_server_cert: /* backward compat */
           trust_unknown_ca = TRUE;
           break;
         case opt_trust_server_cert_failures:
-          SVN_ERR(svn_utf_cstring_to_utf8(&opt_arg, opt_arg, pool));
           SVN_ERR(svn_cmdline__parse_trust_options(
                       &trust_unknown_ca,
                       &trust_cn_mismatch,
@@ -929,15 +930,16 @@ sub_main(int *exit_code,
                     apr_array_make(pool, 1,
                                    sizeof(svn_cmdline__config_argument_t*));
 
-            SVN_ERR(svn_utf_cstring_to_utf8(&opt_arg, opt_arg, pool));
             SVN_ERR(svn_cmdline__parse_config_option(config_options,
                                                      opt_arg,
                                                      "svnrdump: ",
                                                      pool));
           break;
         case 'F':
-          SVN_ERR(svn_utf_cstring_to_utf8(&opt_arg, opt_arg, pool));
-          opt_baton->dumpfile = opt_arg;
+          opt_baton->dumpfile = apr_pstrdup(pool, opt_arg);
+          break;
+        case 'v':
+          opt_baton->verbose = TRUE;
           break;
         }
     }
@@ -953,7 +955,7 @@ sub_main(int *exit_code,
 
   if (opt_baton->help)
     {
-      subcommand = svn_opt_get_canonical_subcommand3(svnrdump__cmd_table,
+      subcommand = svn_opt_get_canonical_subcommand4(svnrdump__cmd_table,
                                                      "help");
     }
   if (subcommand == NULL)
@@ -963,8 +965,8 @@ sub_main(int *exit_code,
           if (opt_baton->version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", help_cmd, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, help_cmd, {0}, {""},
                   {opt_version,  /* must accept its own option */
                    'q',  /* --quiet */
                   } };
@@ -980,11 +982,9 @@ sub_main(int *exit_code,
         }
       else
         {
-          const char *first_arg;
+          const char *first_arg = os->argv[os->ind++];
 
-          SVN_ERR(svn_utf_cstring_to_utf8(&first_arg, os->argv[os->ind++],
-                                          pool));
-          subcommand = svn_opt_get_canonical_subcommand3(svnrdump__cmd_table,
+          subcommand = svn_opt_get_canonical_subcommand4(svnrdump__cmd_table,
                                                          first_arg);
 
           if (subcommand == NULL)
@@ -1012,11 +1012,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, svnrdump__options,
+            svn_opt_get_option_from_code4(opt_id, svnrdump__options,
                                           subcommand, pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')
@@ -1081,9 +1081,8 @@ sub_main(int *exit_code,
     }
   else
     {
-      const char *repos_url;
+      const char *repos_url = os->argv[os->ind];
 
-      SVN_ERR(svn_utf_cstring_to_utf8(&repos_url, os->argv[os->ind], pool));
       if (! svn_path_is_url(repos_url))
         {
           return svn_error_createf(SVN_ERR_CL_ARG_PARSING_ERROR, 0,

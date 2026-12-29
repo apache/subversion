@@ -149,6 +149,8 @@ debug_dir_added(const char *relpath,
 {
   debug_diff_tree_baton_t *b = processor->baton;
 
+  b->indent_level--;
+
   SVN_ERR(write_action(b, "dir_added", relpath, scratch_pool));
   SVN_ERR(write_action_property_source(b, "copyfrom_source",
                                        copyfrom_source, scratch_pool));
@@ -167,6 +169,8 @@ debug_dir_deleted(const char *relpath,
                   apr_pool_t *scratch_pool)
 {
   debug_diff_tree_baton_t *b = processor->baton;
+
+  b->indent_level--;
 
   SVN_ERR(write_action(b, "dir_deleted", relpath, scratch_pool));
   SVN_ERR(write_action_property_source(b, "left_source",
@@ -187,6 +191,8 @@ debug_dir_changed(const char *relpath,
                   apr_pool_t *scratch_pool)
 {
   debug_diff_tree_baton_t *b = processor->baton;
+
+  b->indent_level--;
 
   SVN_ERR(write_action(b, "dir_changed", relpath, scratch_pool));
   SVN_ERR(write_action_property_source(b, "left_source",
@@ -370,4 +376,20 @@ svn_diff__tree_processor_debug_create(svn_stream_t *out_stream,
   debug->node_absent  = debug_node_absent;
 
   return debug;
+}
+
+svn_error_t *
+svn_diff__tree_processor_use_debug(const svn_diff_tree_processor_t **processor,
+                                   apr_pool_t *result_pool)
+{
+  svn_stream_t *stdout_stream;
+  const svn_diff_tree_processor_t *debug;
+
+  SVN_ERR(svn_stream_for_stdout(&stdout_stream, result_pool));
+
+  debug = svn_diff__tree_processor_debug_create(stdout_stream, result_pool);
+
+  *processor = svn_diff__tree_processor_tee_create(*processor, debug,
+                                                   result_pool);
+  return SVN_NO_ERROR;
 }

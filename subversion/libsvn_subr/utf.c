@@ -26,11 +26,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <assert.h>
+#include <limits.h>
 
 #include <apr_strings.h>
 #include <apr_lib.h>
 #include <apr_xlate.h>
 #include <apr_atomic.h>
+#include <apr_portable.h>       /* for apr_os_locale_encoding() */
 
 #include "svn_hash.h"
 #include "svn_string.h"
@@ -498,51 +500,59 @@ static svn_error_t *
 convert_to_stringbuf(xlate_handle_node_t *node,
                      const char *src_data,
                      apr_size_t src_length,
-                     svn_stringbuf_t **dest,
+                     svn_stringbuf_t **dest_p,
                      apr_pool_t *pool)
 {
 #ifdef WIN32
   apr_status_t apr_err;
+  svn_stringbuf_t *dest;
 
   apr_err = svn_subr__win32_xlate_to_stringbuf(node->handle, src_data,
-                                               src_length, dest, pool);
+                                               src_length, &dest, pool);
 #else
-  apr_size_t buflen = src_length * 2;
+  apr_size_t buflen;
   apr_status_t apr_err;
   apr_size_t srclen = src_length;
-  apr_size_t destlen = buflen;
+  apr_size_t destlen;
+  svn_stringbuf_t *dest;
+
+  /* Not only does it not make sense to convert an empty string, but
+     apr-iconv is quite unreasonable about not allowing that. */
+  if (src_length == 0)
+    {
+      *dest_p = svn_stringbuf_create_empty(pool);
+      return SVN_NO_ERROR;
+    }
 
   /* Initialize *DEST to an empty stringbuf.
      A 1:2 ratio of input bytes to output bytes (as assigned above)
      should be enough for most translations, and if it turns out not
      to be enough, we'll grow the buffer again, sizing it based on a
      1:3 ratio of the remainder of the string. */
-  *dest = svn_stringbuf_create_ensure(buflen + 1, pool);
-
-  /* Not only does it not make sense to convert an empty string, but
-     apr-iconv is quite unreasonable about not allowing that. */
-  if (src_length == 0)
-    return SVN_NO_ERROR;
+  buflen = src_length * 2;
+  destlen = buflen;
+  dest = svn_stringbuf_create_ensure(buflen + 1, pool);
 
   do
     {
       /* Set up state variables for xlate. */
-      destlen = buflen - (*dest)->len;
+      destlen = buflen - dest->len;
 
       /* Attempt the conversion. */
       apr_err = apr_xlate_conv_buffer(node->handle,
                                       src_data + (src_length - srclen),
                                       &srclen,
-                                      (*dest)->data + (*dest)->len,
+                                      dest->data + dest->len,
                                       &destlen);
 
       /* Now, update the *DEST->len to track the amount of output data
          churned out so far from this loop. */
-      (*dest)->len += ((buflen - (*dest)->len) - destlen);
+      dest->len += ((buflen - dest->len) - destlen);
       buflen += srclen * 3; /* 3 is middle ground, 2 wasn't enough
                                for all characters in the buffer, 4 is
                                maximum character size (currently) */
 
+      svn_stringbuf_ensure(dest, buflen);
 
     } while (apr_err == APR_SUCCESS && srclen != 0);
 #endif
@@ -574,8 +584,9 @@ convert_to_stringbuf(xlate_handle_node_t *node,
     }
   /* Else, exited due to success.  Trim the result buffer down to the
      right length. */
-  (*dest)->data[(*dest)->len] = '\0';
+  dest->data[dest->len] = '\0';
 
+  *dest_p = dest;
   return SVN_NO_ERROR;
 }
 
@@ -1039,6 +1050,18 @@ svn_utf_cstring_from_utf8_string(const char **dest,
   return err;
 }
 
+int
+svn_utf_cstring_utf8_width(const char *cstr)
+{
+  const apr_ssize_t width = svn_utf__cstring_width(NULL, cstr);
+
+  /* Check for return value overflow. It's unfortunate that we chose
+     to use 'int' for what is essentially a string length value. */
+  if (width > INT_MAX)
+    return -1;
+
+  return (int)width;
+}
 
 /* Insert the given UCS-4 VALUE into BUF at the given OFFSET. */
 static void
@@ -1048,7 +1071,8 @@ membuf_insert_ucs4(svn_membuf_t *buf, apr_size_t offset, apr_int32_t value)
   ((apr_int32_t*)buf->data)[offset] = value;
 }
 
-/* TODO: Use compiler intrinsics for byte swaps. */
+/* Modern compilers with -O2 optimise it out and replace these with special
+ * instructions (bswap or rev). */
 #define SWAP_SHORT(x)  ((((x) & 0xff) << 8) | (((x) >> 8) & 0xff))
 #define SWAP_LONG(x)   ((((x) & 0xff) << 24) | (((x) & 0xff00) << 8)    \
                         | (((x) >> 8) & 0xff00) | (((x) >> 24) & 0xff))
@@ -1194,9 +1218,108 @@ svn_utf__utf32_to_utf8(const svn_string_t **result,
   return SVN_NO_ERROR;
 }
 
+const char *
+svn_utf__locale_encoding(apr_pool_t *pool)
+{
+#if defined(WIN32)
+  /* We have special code for xlate on Windows. */
+  return svn_subr__win32_xlate_locale_encoding(pool);
+#else
+  return apr_os_locale_encoding(pool);
+#endif
+}
+
+/* Return a UTF-8 string allocated in POOL of exactly MAX_WIDTH printable
+ * characters, containing up to four U+FFFD replacement characters aligned
+ * left or right according to ALIGN_LEFT. The rest of the string is padded
+ * with spaces.
+ */
+static char *
+replacement_chars(apr_size_t max_width,
+                  svn_boolean_t align_left,
+                  apr_pool_t *pool)
+{
+  /* String of four Unicode replacement characters, U+FFFD. */
+  static const char fffds[13] =
+    "\xef\xbf\xbd" "\xef\xbf\xbd" "\xef\xbf\xbd" "\xef\xbf\xbd";
+
+  const apr_ssize_t length = max_width >= 4 ? 12 : 3 * max_width;
+  const apr_ssize_t spaces = max_width <= 4 ? 0 : max_width - 4;
+  char *const result = apr_palloc(pool, length + spaces + 1);
+
+  if (align_left)
+    {
+      memcpy(result, fffds, length);
+      memset(result + length, ' ', spaces);
+    }
+  else
+    {
+      memset(result, ' ', spaces);
+      memcpy(result + spaces, fffds, length);
+    }
+  result[length + spaces] = '\0';
+  return result;
+}
+
+/* Return a UTF-8 string allocated in POOL of exactly MAX_WIDTH printable
+ * characters, containing the substring from START to END with display width
+ * WIDTH aligned left or right according to ALIGN_LEFT. The rest of the
+ * string is padded with spaces.
+ */
+static char *
+align_substring(const char *start, const char *end,
+                apr_ssize_t width, apr_ssize_t max_width,
+                svn_boolean_t align_left, apr_pool_t *pool)
+{
+  const apr_ssize_t length = end - start;
+  const apr_ssize_t spaces = max_width - width;
+  char *const result = apr_palloc(pool, length + spaces + 1);
+
+  if (align_left)
+    {
+      memcpy(result, start, length);
+      memset(result + length, ' ', spaces);
+    }
+  else
+    {
+      memset(result, ' ', spaces);
+      memcpy(result + spaces, start, length);
+    }
+  result[length + spaces] = '\0';
+  return result;
+}
+
+char *
+svn_utf__cstring_align_right_trim_left(const char *cstr,
+                                       apr_size_t max_width,
+                                       apr_pool_t *pool)
+{
+  const char *start, *end;
+  const apr_ssize_t width =
+    svn_utf__cstring_trim_left(&start, &end, cstr, max_width);
+
+  if (width < 0)
+    return replacement_chars(max_width, FALSE, pool);
+
+  return align_substring(start, end, width, max_width, FALSE, pool);
+}
+
+char *
+svn_utf__cstring_align_left(const char *cstr,
+                            apr_size_t max_width,
+                            apr_pool_t *pool)
+{
+  const char *start, *end;
+  const apr_ssize_t width =
+    svn_utf__cstring_trim_right(&start, &end, cstr, max_width);
+
+  if (width < 0)
+    return replacement_chars(max_width, TRUE, pool);
+
+  return align_substring(start, end, width, max_width, TRUE, pool);
+}
 
 #ifdef WIN32
-
 
 svn_error_t *
 svn_utf__win32_utf8_to_utf16(const WCHAR **result,
@@ -1204,10 +1327,16 @@ svn_utf__win32_utf8_to_utf16(const WCHAR **result,
                              const WCHAR *prefix,
                              apr_pool_t *result_pool)
 {
-  const int utf8_count = strlen(src);
-  const int prefix_len = (prefix ? lstrlenW(prefix) : 0);
+  const apr_size_t utf8_count = strlen(src);
+  const apr_size_t prefix_len = (prefix ? wcslen(prefix) : 0);
   WCHAR *wide_str;
   int wide_count;
+
+  if (utf8_count > INT_MAX)
+    {
+      return svn_error_wrap_apr(APR_FROM_OS_ERROR(ERROR_INVALID_PARAMETER),
+                                _("Conversion to UTF-16 failed"));
+    }
 
   if (0 == prefix_len + utf8_count)
     {
@@ -1215,19 +1344,32 @@ svn_utf__win32_utf8_to_utf16(const WCHAR **result,
       return SVN_NO_ERROR;
     }
 
-  wide_count = MultiByteToWideChar(CP_UTF8, 0, src, utf8_count, NULL, 0);
-  if (wide_count == 0)
-    return svn_error_wrap_apr(apr_get_os_error(),
-                              _("Conversion to UTF-16 failed"));
+  if (utf8_count == 0)
+    {
+      /* MultiByteToWideChar() cannot convert zero length string. */
+      wide_count = 0;
+      wide_str = apr_palloc(result_pool,
+                            (prefix_len + wide_count + 1) * sizeof(*wide_str));
+      if (prefix_len)
+        memcpy(wide_str, prefix, prefix_len * sizeof(*wide_str));
+    }
+  else
+    {
+      wide_count = MultiByteToWideChar(CP_UTF8, 0, src, (int)utf8_count, NULL,
+                                       0);
+      if (wide_count == 0)
+        return svn_error_wrap_apr(apr_get_os_error(),
+                                  _("Conversion to UTF-16 failed"));
 
-  wide_str = apr_palloc(result_pool,
-                        (prefix_len + wide_count + 1) * sizeof(*wide_str));
-  if (prefix_len)
-    memcpy(wide_str, prefix, prefix_len * sizeof(*wide_str));
-  if (0 == MultiByteToWideChar(CP_UTF8, 0, src, utf8_count,
-                               wide_str + prefix_len, wide_count))
-    return svn_error_wrap_apr(apr_get_os_error(),
-                              _("Conversion to UTF-16 failed"));
+      wide_str = apr_palloc(result_pool,
+                            (prefix_len + wide_count + 1) * sizeof(*wide_str));
+      if (prefix_len)
+        memcpy(wide_str, prefix, prefix_len * sizeof(*wide_str));
+      if (0 == MultiByteToWideChar(CP_UTF8, 0, src, (int)utf8_count,
+                                   wide_str + prefix_len, wide_count))
+        return svn_error_wrap_apr(apr_get_os_error(),
+                                  _("Conversion to UTF-16 failed"));
+    }
 
   wide_str[prefix_len + wide_count] = 0;
   *result = wide_str;
@@ -1241,10 +1383,16 @@ svn_utf__win32_utf16_to_utf8(const char **result,
                              const char *prefix,
                              apr_pool_t *result_pool)
 {
-  const int wide_count = lstrlenW(src);
-  const int prefix_len = (prefix ? strlen(prefix) : 0);
+  const apr_size_t wide_count = wcslen(src);
+  const apr_size_t prefix_len = (prefix ? strlen(prefix) : 0);
   char *utf8_str;
   int utf8_count;
+
+  if (wide_count > INT_MAX)
+    {
+      return svn_error_wrap_apr(APR_FROM_OS_ERROR(ERROR_INVALID_PARAMETER),
+                                _("Conversion from UTF-16 failed"));
+    }
 
   if (0 == prefix_len + wide_count)
     {
@@ -1252,21 +1400,34 @@ svn_utf__win32_utf16_to_utf8(const char **result,
       return SVN_NO_ERROR;
     }
 
-  utf8_count = WideCharToMultiByte(CP_UTF8, 0, src, wide_count,
-                                   NULL, 0, NULL, FALSE);
-  if (utf8_count == 0)
-    return svn_error_wrap_apr(apr_get_os_error(),
-                              _("Conversion from UTF-16 failed"));
+  if (wide_count == 0)
+    {
+      /* WideCharToMultiByte() cannot convert zero length string. */
+      utf8_count = 0;
+      utf8_str = apr_palloc(result_pool,
+                            (prefix_len + utf8_count + 1) * sizeof(*utf8_str));
 
-  utf8_str = apr_palloc(result_pool,
-                        (prefix_len + utf8_count + 1) * sizeof(*utf8_str));
-  if (prefix_len)
-    memcpy(utf8_str, prefix, prefix_len * sizeof(*utf8_str));
-  if (0 == WideCharToMultiByte(CP_UTF8, 0, src, wide_count,
-                               utf8_str + prefix_len, utf8_count,
-                               NULL, FALSE))
-    return svn_error_wrap_apr(apr_get_os_error(),
-                              _("Conversion from UTF-16 failed"));
+      if (prefix_len)
+        memcpy(utf8_str, prefix, prefix_len * sizeof(*utf8_str));
+    }
+  else
+    {
+      utf8_count = WideCharToMultiByte(CP_UTF8, 0, src, (int)wide_count, NULL,
+                                       0, NULL, FALSE);
+      if (utf8_count == 0)
+        return svn_error_wrap_apr(apr_get_os_error(),
+                                  _("Conversion from UTF-16 failed"));
+
+      utf8_str = apr_palloc(result_pool,
+                            (prefix_len + utf8_count + 1) * sizeof(*utf8_str));
+      if (prefix_len)
+        memcpy(utf8_str, prefix, prefix_len * sizeof(*utf8_str));
+      if (0 == WideCharToMultiByte(CP_UTF8, 0, src, (int)wide_count,
+                                   utf8_str + prefix_len, utf8_count, NULL,
+                                   FALSE))
+        return svn_error_wrap_apr(apr_get_os_error(),
+                                  _("Conversion from UTF-16 failed"));
+    }
 
   utf8_str[prefix_len + utf8_count] = 0;
   *result = utf8_str;

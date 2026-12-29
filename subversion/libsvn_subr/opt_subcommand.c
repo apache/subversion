@@ -46,8 +46,8 @@
 
 /*** Code. ***/
 
-const svn_opt_subcommand_desc3_t *
-svn_opt_get_canonical_subcommand3(const svn_opt_subcommand_desc3_t *table,
+const svn_opt_subcommand_desc4_t *
+svn_opt_get_canonical_subcommand4(const svn_opt_subcommand_desc4_t *table,
                                   const char *cmd_name)
 {
   int i = 0;
@@ -71,9 +71,9 @@ svn_opt_get_canonical_subcommand3(const svn_opt_subcommand_desc3_t *table,
 }
 
 const apr_getopt_option_t *
-svn_opt_get_option_from_code3(int code,
+svn_opt_get_option_from_code4(int code,
                               const apr_getopt_option_t *option_table,
-                              const svn_opt_subcommand_desc3_t *command,
+                              const svn_opt_subcommand_desc4_t *command,
                               apr_pool_t *pool)
 {
   apr_size_t i;
@@ -106,15 +106,15 @@ svn_opt_get_option_from_code3(int code,
  * time in OPTION_TABLE with a different name, then set *LONG_ALIAS to that
  * second name, else set it to NULL. */
 static const apr_getopt_option_t *
-get_option_from_code3(const char **long_alias,
+get_option_from_code4(const char **long_alias,
                       int code,
                       const apr_getopt_option_t *option_table,
-                      const svn_opt_subcommand_desc3_t *command,
+                      const svn_opt_subcommand_desc4_t *command,
                       apr_pool_t *pool)
 {
   const apr_getopt_option_t *i;
   const apr_getopt_option_t *opt
-    = svn_opt_get_option_from_code3(code, option_table, command, pool);
+    = svn_opt_get_option_from_code4(code, option_table, command, pool);
 
   /* Find a long alias in the table, if there is one. */
   *long_alias = NULL;
@@ -181,7 +181,7 @@ svn_opt_format_option(const char **string,
 
 
 svn_boolean_t
-svn_opt_subcommand_takes_option4(const svn_opt_subcommand_desc3_t *command,
+svn_opt_subcommand_takes_option5(const svn_opt_subcommand_desc4_t *command,
                                  int option_code,
                                  const int *global_options)
 {
@@ -207,7 +207,7 @@ svn_opt_subcommand_takes_option4(const svn_opt_subcommand_desc3_t *command,
    Include global and experimental options iff VERBOSE is true.
  */
 static svn_error_t *
-print_command_info3(const svn_opt_subcommand_desc3_t *cmd,
+print_command_info3(const svn_opt_subcommand_desc4_t *cmd,
                     const apr_getopt_option_t *options_table,
                     const int *global_options,
                     svn_boolean_t help,
@@ -217,9 +217,10 @@ print_command_info3(const svn_opt_subcommand_desc3_t *cmd,
 {
   svn_boolean_t first_time;
   apr_size_t i;
+  svn_stringbuf_t *header = svn_stringbuf_create_empty(pool);
 
   /* Print the canonical command name. */
-  SVN_ERR(svn_cmdline_fputs(cmd->name, stream, pool));
+  svn_stringbuf_appendcstr(header, cmd->name);
 
   /* Print the list of aliases. */
   first_time = TRUE;
@@ -229,17 +230,31 @@ print_command_info3(const svn_opt_subcommand_desc3_t *cmd,
         break;
 
       if (first_time) {
-        SVN_ERR(svn_cmdline_fputs(" (", stream, pool));
+        svn_stringbuf_appendcstr(header, " (");
         first_time = FALSE;
       }
       else
-        SVN_ERR(svn_cmdline_fputs(", ", stream, pool));
+        svn_stringbuf_appendcstr(header, ", ");
 
-      SVN_ERR(svn_cmdline_fputs(cmd->aliases[i], stream, pool));
+      svn_stringbuf_appendcstr(header, cmd->aliases[i]);
     }
 
   if (! first_time)
-    SVN_ERR(svn_cmdline_fputs(")", stream, pool));
+      svn_stringbuf_appendcstr(header, ")");
+
+  /* Only print short description in subcommand help ('svn info --help') or
+   * with '--verbose' flag ('svn --help --verbose'). */
+  if (cmd->short_desc && (help || verbose))
+    {
+      /* Indent only for general help table ('svn --help'). */
+      if (! help && header->len < 20)
+        svn_stringbuf_appendfill(header, ' ', 20 - header->len);
+
+      svn_stringbuf_appendcstr(header, ": ");
+      svn_stringbuf_appendcstr(header, cmd->short_desc);
+    }
+
+  SVN_ERR(svn_cmdline_fputs(header->data, stream, pool));
 
   if (help)
     {
@@ -248,7 +263,10 @@ print_command_info3(const svn_opt_subcommand_desc3_t *cmd,
       svn_boolean_t have_options = FALSE;
       svn_boolean_t have_experimental = FALSE;
 
-      SVN_ERR(svn_cmdline_fprintf(stream, pool, ": "));
+      if (cmd->short_desc)
+        SVN_ERR(svn_cmdline_fprintf(stream, pool, "\n"));
+      else
+        SVN_ERR(svn_cmdline_fprintf(stream, pool, ": "));
 
       for (i = 0; i < SVN_OPT_MAX_PARAGRAPHS && cmd->help[i]; i++)
         {
@@ -268,7 +286,7 @@ print_command_info3(const svn_opt_subcommand_desc3_t *cmd,
                 }
 
               /* convert each option code into an option */
-              option = get_option_from_code3(&long_alias, cmd->valid_options[i],
+              option = get_option_from_code4(&long_alias, cmd->valid_options[i],
                                              options_table, cmd, pool);
 
               /* print the option's docstring */
@@ -303,7 +321,7 @@ print_command_info3(const svn_opt_subcommand_desc3_t *cmd,
             {
 
               /* convert each option code into an option */
-              option = get_option_from_code3(&long_alias, global_options[i],
+              option = get_option_from_code4(&long_alias, global_options[i],
                                              options_table, cmd, pool);
 
               /* print the option's docstring */
@@ -331,10 +349,11 @@ print_command_info3(const svn_opt_subcommand_desc3_t *cmd,
  * handling semantic. Handling of errors implemented at caller side. */
 static svn_error_t *
 print_generic_help_body3(const char *header,
-                         const svn_opt_subcommand_desc3_t *cmd_table,
+                         const svn_opt_subcommand_desc4_t *cmd_table,
                          const apr_getopt_option_t *opt_table,
                          const char *footer,
                          svn_boolean_t with_experimental,
+                         svn_boolean_t verbose,
                          apr_pool_t *pool, FILE *stream)
 {
   svn_boolean_t have_experimental = FALSE;
@@ -356,7 +375,7 @@ print_generic_help_body3(const char *header,
         }
       SVN_ERR(svn_cmdline_fputs("   ", stream, pool));
       SVN_ERR(print_command_info3(cmd_table + i, opt_table,
-                                  NULL, FALSE, FALSE,
+                                  NULL, FALSE, verbose,
                                   pool, stream));
       SVN_ERR(svn_cmdline_fputs("\n", stream, pool));
     }
@@ -375,16 +394,17 @@ print_generic_help_body3(const char *header,
 
 static void
 print_generic_help(const char *header,
-                   const svn_opt_subcommand_desc3_t *cmd_table,
+                   const svn_opt_subcommand_desc4_t *cmd_table,
                    const apr_getopt_option_t *opt_table,
                    const char *footer,
                    svn_boolean_t with_experimental,
+                   svn_boolean_t verbose,
                    apr_pool_t *pool, FILE *stream)
 {
   svn_error_t *err;
 
   err = print_generic_help_body3(header, cmd_table, opt_table, footer,
-                                 with_experimental,
+                                 with_experimental, verbose,
                                  pool, stream);
 
   /* Issue #3014:
@@ -400,14 +420,14 @@ print_generic_help(const char *header,
 }
 
 void
-svn_opt_print_generic_help3(const char *header,
-                            const svn_opt_subcommand_desc3_t *cmd_table,
+svn_opt_print_generic_help4(const char *header,
+                            const svn_opt_subcommand_desc4_t *cmd_table,
                             const apr_getopt_option_t *opt_table,
                             const char *footer,
                             apr_pool_t *pool, FILE *stream)
 {
   print_generic_help(header, cmd_table, opt_table, footer,
-                     TRUE, pool, stream);
+                     TRUE, FALSE, pool, stream);
 }
 
 
@@ -417,14 +437,14 @@ svn_opt_print_generic_help3(const char *header,
  */
 static void
 subcommand_help(const char *subcommand,
-                const svn_opt_subcommand_desc3_t *table,
+                const svn_opt_subcommand_desc4_t *table,
                 const apr_getopt_option_t *options_table,
                 const int *global_options,
                 svn_boolean_t verbose,
                 apr_pool_t *pool)
 {
-  const svn_opt_subcommand_desc3_t *cmd =
-    svn_opt_get_canonical_subcommand3(table, subcommand);
+  const svn_opt_subcommand_desc4_t *cmd =
+    svn_opt_get_canonical_subcommand4(table, subcommand);
   svn_error_t *err;
 
   if (cmd)
@@ -443,8 +463,8 @@ subcommand_help(const char *subcommand,
 }
 
 void
-svn_opt_subcommand_help4(const char *subcommand,
-                         const svn_opt_subcommand_desc3_t *table,
+svn_opt_subcommand_help5(const char *subcommand,
+                         const svn_opt_subcommand_desc4_t *table,
                          const apr_getopt_option_t *options_table,
                          const int *global_options,
                          apr_pool_t *pool)
@@ -544,14 +564,14 @@ svn_opt__print_version_info(const char *pgm_name,
 }
 
 svn_error_t *
-svn_opt_print_help5(apr_getopt_t *os,
+svn_opt_print_help6(apr_getopt_t *os,
                     const char *pgm_name,
                     svn_boolean_t print_version,
                     svn_boolean_t quiet,
                     svn_boolean_t verbose,
                     const char *version_footer,
                     const char *header,
-                    const svn_opt_subcommand_desc3_t *cmd_table,
+                    const svn_opt_subcommand_desc4_t *cmd_table,
                     const apr_getopt_option_t *option_table,
                     const int *global_options,
                     const char *footer,
@@ -581,7 +601,7 @@ svn_opt_print_help5(apr_getopt_t *os,
     }
   else if (os && !targets->nelts)            /* `-h', `--help', or `help' */
     print_generic_help(header, cmd_table, option_table, footer,
-                       verbose,
+                       verbose, verbose,
                        pool, stdout);
   else                                       /* unknown option or cmd */
     SVN_ERR(svn_cmdline_fprintf(stderr, pool,

@@ -23,6 +23,7 @@ import os
 import sys
 import ezt
 import gen_base
+from gen_pkgconfig import write_pkg_config_dot_in_files 
 
 class _eztdata(object):
   def __init__(self, **kw):
@@ -38,6 +39,8 @@ def get_target_type(target):
     return "swig"
   if isinstance(target, gen_base.TargetSWIGProject):
     return "swig-project"
+  if isinstance(target, gen_base.TargetJava):
+    return "java"
   if isinstance(target, gen_base.TargetLib):
     return "lib"
   else:
@@ -58,10 +61,11 @@ def get_output_name(target):
     return target.name[3:] + "-1"
   elif isinstance(target, gen_base.TargetSWIG):
     module_name = target.name[len(target.lang + "_"):]
-    if target.lang == "python":
+    if target.lang in ("python", "ruby"):
       return module_name
-    else:
-      return target.name
+    if target.lang == "perl":
+      return "_" + module_name.capitalize()
+    return target.name
   else:
     return target.name
 
@@ -79,6 +83,8 @@ def get_target_conditions(target):
       enable_condition.append("SVN_ENABLE_AUTH_KWALLET")
     elif target.name == "libsvn_auth_gnome_keyring":
       enable_condition.append("SVN_ENABLE_AUTH_GNOME_KEYRING")
+    elif target.name == "libsvnjavahl":
+      enable_condition.append("SVN_ENABLE_JAVAHL")
 
   if isinstance(target, gen_base.TargetExe):
     if target.install == "test" or target.install == "sub-test":
@@ -88,9 +94,17 @@ def get_target_conditions(target):
     else:
       enable_condition.append("SVN_ENABLE_PROGRAMS")
 
+    if target.name == "svnbrowse":
+      enable_condition.append("SVN_ENABLE_TUI")
+
   if isinstance(target, gen_base.TargetSWIG) or \
      isinstance(target, gen_base.TargetSWIGLib):
     enable_condition.append("SVN_ENABLE_SWIG_" + target.lang.upper())
+
+  if isinstance(target, gen_base.TargetJava):
+    enable_condition.append("SVN_ENABLE_JAVAHL_TESTS"
+                            if target.name.endswith("-tests") else
+                            "SVN_ENABLE_JAVAHL")
 
   if isinstance(target, gen_base.TargetApacheMod):
     enable_condition.append("SVN_ENABLE_APACHE_MODULES")
@@ -122,6 +136,7 @@ class Generator(gen_base.GeneratorBase):
       build_type = None
       swig_lang = None
       is_apache_mod = None
+      is_java_test = None
 
       if isinstance(target, gen_base.TargetScript):
         # there is nothing to build
@@ -136,6 +151,9 @@ class Generator(gen_base.GeneratorBase):
         is_apache_mod = True
       elif isinstance(target, gen_base.TargetSWIG):
         swig_lang = target.lang
+      elif isinstance(target, gen_base.TargetJava):
+        if target.name.endswith("-tests"):
+          is_java_test = True
       elif isinstance(target, gen_base.TargetLib):
         if target.msvc_static:
           build_type = "STATIC"
@@ -163,10 +181,8 @@ class Generator(gen_base.GeneratorBase):
               private_libs.append("fs-libs")
             elif dep.name in ["apriconv",
                               "apr_memcache",
-                              "magic",
                               "macos-plist",
-                              "macos-keychain",
-                              "sasl"]:
+                              "macos-keychain"]:
               # These dependencies are currently ignored
               # TODO:
               pass
@@ -195,7 +211,7 @@ class Generator(gen_base.GeneratorBase):
 
       target_type = get_target_type(target)
 
-      if target_type in ["exe", "lib", "test", "swig"]:
+      if target_type in ["exe", "lib", "test", "swig", "java"]:
         msvc_libs = []
         msvc_objects = []
 
@@ -205,12 +221,14 @@ class Generator(gen_base.GeneratorBase):
           else:
             msvc_libs.append(lib)
 
-        if isinstance(target, gen_base.TargetLib) or target.install == "bin":
+        if isinstance(target, gen_base.TargetLib) and target.install != 'test':
+          install_target = True
+        elif target.install in ("bin", "tui"):
           install_target = True
         else:
           install_target = False
 
-        enable_condition = list(set(enable_condition))
+        enable_condition = sorted(list(set(enable_condition)))
         if len(enable_condition) > 0:
           enable_condition_str = " AND ".join(enable_condition)
         else:
@@ -234,6 +252,7 @@ class Generator(gen_base.GeneratorBase):
           srcdir = target.path,
           install_target = ezt.boolean(install_target),
           swig_lang = swig_lang,
+          is_java_test = is_java_test,
           is_apache_mod = is_apache_mod,
           namespace = os.path.basename(target.path),
         )
@@ -249,6 +268,9 @@ class Generator(gen_base.GeneratorBase):
     template.parse_file(os.path.join('build', 'generator', 'templates',
                                      'targets.cmake.ezt'))
     template.generate(output_file, data)
+
+    write_pkg_config_dot_in_files(self.version, self.sections,
+                                  self.get_install_sources())
 
   def get_install_sources(self):
     install_sources = self.graph.get_all_sources(gen_base.DT_INSTALL)
@@ -273,10 +295,6 @@ class Generator(gen_base.GeneratorBase):
   def check_ignore_target(self, target):
     ignore_names = [
       "svnxx-tests",
-
-      "libsvnjavahl",
-      "__JAVAHL__",
-      "__JAVAHL_TESTS__",
     ]
 
     for name in ignore_names:

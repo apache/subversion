@@ -28,6 +28,7 @@
 #include "svn_path.h"
 
 #include "svn_private_config.h"
+#include "private/svn_compiler_hints.h"
 #include "private/svn_cache.h"
 #include "private/svn_dep_compat.h"
 
@@ -367,7 +368,7 @@ memcache_iter(svn_boolean_t *completed,
 static svn_boolean_t
 memcache_is_cachable(void *unused, apr_size_t size)
 {
-  SVN_UNUSED(unused);
+  SVN__UNUSED(unused);
 
   /* The memcached cutoff seems to be a bit (header length?) under a megabyte.
    * We round down a little to be safe.

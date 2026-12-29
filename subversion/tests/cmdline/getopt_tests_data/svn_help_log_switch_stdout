@@ -88,7 +88,7 @@ usage: 1. log [PATH][@REV]
     ^/tags/3.0; assuming that tag 2.0 was created in revision 100:
       svn log -rHEAD:100 ^/tags/3.0
 
-    If ^/trunk/foo.c was moved to ^/trunk/bar.c' in revision 22, 'svn log -v'
+    If ^/trunk/foo.c was moved to ^/trunk/bar.c in revision 22, 'svn log -v'
     shows a deletion and a copy in its changed paths list, such as:
        D /trunk/foo.c
        A /trunk/bar.c (from /trunk/foo.c:21)

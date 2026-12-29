@@ -111,16 +111,16 @@ static const apr_getopt_option_t options_table[] =
 /* Array of available subcommands.
  * The entire list must be terminated with an entry of nulls.
  */
-static const svn_opt_subcommand_desc3_t cmd_table[] =
+static const svn_opt_subcommand_desc4_t cmd_table[] =
 {
-  {"help", subcommand__help, {"?", "h"}, {N_(
+  {"help", "Describe the usage of this program or its subcommands.\n",
+    subcommand__help, {"?", "h"}, {N_(
     "usage: svnfsfs help [SUBCOMMAND...]\n"
-    "\n"), N_(
-    "Describe the usage of this program or its subcommands.\n"
-   )},
+    )},
    {0} },
 
-  {"dump-index", subcommand__dump_index, {0}, {N_(
+  {"dump-index", "Dump the index contents for the revision / pack file.",
+    subcommand__dump_index, {0}, {N_(
     "usage: svnfsfs dump-index REPOS_PATH -r REV\n"
     "\n"), N_(
     "Dump the index contents for the revision / pack file containing revision REV\n"
@@ -152,7 +152,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'r', 'M'} },
 
-  {"load-index", subcommand__load_index, {0}, {N_(
+  {"load-index", "Read index contents from console.",
+    subcommand__load_index, {0}, {N_(
     "usage: svnfsfs load-index REPOS_PATH\n"
     "\n"), N_(
     "Read index contents from console.  The format is the same as produced by the\n"
@@ -162,14 +163,13 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
    )},
    {'M'} },
 
-  {"stats", subcommand__stats, {0}, {N_(
+  {"stats", "Write object size statistics to console.\n",
+    subcommand__stats, {0}, {N_(
     "usage: svnfsfs stats REPOS_PATH\n"
-    "\n"), N_(
-    "Write object size statistics to console.\n"
-   )},
+    )},
    {'M'} },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
 
@@ -208,7 +208,7 @@ subcommand__help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
       "\n"
       "Available subcommands:\n");
 
-  SVN_ERR(svn_opt_print_help5(os, "svnfsfs",
+  SVN_ERR(svn_opt_print_help6(os, "svnfsfs",
                               opt_state ? opt_state->version : FALSE,
                               opt_state ? opt_state->quiet : FALSE,
                               /*###opt_state ? opt_state->verbose :*/ FALSE,
@@ -236,7 +236,7 @@ sub_main(int *exit_code,
   svn_error_t *err;
   apr_status_t apr_err;
 
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   svnfsfs__opt_state opt_state = { 0 };
   apr_getopt_t *os;
   int opt_id;
@@ -249,7 +249,7 @@ sub_main(int *exit_code,
   /* Check library versions */
   SVN_ERR(check_lib_versions());
 
-  SVN_ERR(svn_cmdline__get_cstring_argv(&argv, argc, cmdline_argv, pool));
+  SVN_ERR(svn_cmdline__get_utf8_argv(&argv, argc, cmdline_argv, pool));
 
   /* Initialize the FS library. */
   SVN_ERR(svn_fs_initialize(pool));
@@ -273,11 +273,10 @@ sub_main(int *exit_code,
 
   while (1)
     {
-      const char *opt_arg;
       const char *utf8_opt_arg;
 
       /* Parse the next option. */
-      apr_err = apr_getopt_long(os, options_table, &opt_id, &opt_arg);
+      apr_err = apr_getopt_long(os, options_table, &opt_id, &utf8_opt_arg);
       if (APR_STATUS_IS_EOF(apr_err))
         break;
       else if (apr_err)
@@ -301,10 +300,8 @@ sub_main(int *exit_code,
             }
           if (svn_opt_parse_revision(&(opt_state.start_revision),
                                      &(opt_state.end_revision),
-                                     opt_arg, pool) != 0)
+                                     utf8_opt_arg, pool) != 0)
             {
-              SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
-
               return svn_error_createf(SVN_ERR_CL_ARG_PARSING_ERROR, NULL,
                         _("Syntax error in revision argument '%s'"),
                         utf8_opt_arg);
@@ -321,7 +318,7 @@ sub_main(int *exit_code,
       case 'M':
         {
           apr_uint64_t sz_val;
-          SVN_ERR(svn_cstring_atoui64(&sz_val, opt_arg));
+          SVN_ERR(svn_cstring_atoui64(&sz_val, utf8_opt_arg));
 
           opt_state.memory_cache_size = 0x100000 * sz_val;
         }
@@ -343,7 +340,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is subcommand_help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "help");
 
   /* If we're not running the `help' subcommand, then look for a
      subcommand in the first argument. */
@@ -354,8 +351,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", subcommand__help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, subcommand__help, {0}, {""},
                   {svnfsfs__version,  /* must accept its own option */
                    'q',  /* --quiet */
                   } };
@@ -373,11 +370,9 @@ sub_main(int *exit_code,
         }
       else
         {
-          const char *first_arg;
+          const char *first_arg = os->argv[os->ind++];
 
-          SVN_ERR(svn_utf_cstring_to_utf8(&first_arg, os->argv[os->ind++],
-                                          pool));
-          subcommand = svn_opt_get_canonical_subcommand3(cmd_table, first_arg);
+          subcommand = svn_opt_get_canonical_subcommand4(cmd_table, first_arg);
           if (subcommand == NULL)
             {
               svn_error_clear(
@@ -403,7 +398,7 @@ sub_main(int *exit_code,
                                   _("Repository argument required"));
         }
 
-      SVN_ERR(svn_utf_cstring_to_utf8(&repos_path, os->argv[os->ind++], pool));
+      repos_path = os->argv[os->ind++];
 
       if (svn_path_is_url(repos_path))
         {
@@ -427,11 +422,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, options_table, subcommand,
+            svn_opt_get_option_from_code4(opt_id, options_table, subcommand,
                                           pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')

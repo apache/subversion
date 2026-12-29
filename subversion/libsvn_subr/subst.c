@@ -298,7 +298,7 @@ build_keywords(apr_hash_t **kw,
 
   for (i = 0; i < keyword_tokens->nelts; ++i)
     {
-      const char *keyword = APR_ARRAY_IDX(keyword_tokens, i, const char *);
+      char *keyword = APR_ARRAY_IDX(keyword_tokens, i, char *);
       const char *custom_fmt = NULL;
 
       if (expand_custom_keywords)
@@ -1504,11 +1504,14 @@ stream_translated(svn_stream_t *stream,
                hi; hi = apr_hash_next(hi))
             {
               const void *key;
+              apr_ssize_t klen;
               void *val;
 
-              apr_hash_this(hi, &key, NULL, &val);
-              svn_hash_sets(copy, apr_pstrdup(result_pool, key),
-                            svn_string_dup(val, result_pool));
+              apr_hash_this(hi, &key, &klen, &val);
+              apr_hash_set(copy,
+                           apr_pstrmemdup(result_pool, key, klen),
+                           klen,
+                           svn_string_dup(val, result_pool));
             }
           svn_pool_destroy(subpool);
 
@@ -1624,7 +1627,7 @@ svn_subst_translate_cstring2(const char *src,
                              apr_pool_t *pool)
 {
   return translate_cstring(dst, NULL, src, eol_str, repair, keywords, expand,
-                            pool);
+                           pool);
 }
 
 /* Given a special file at SRC, generate a textual representation of

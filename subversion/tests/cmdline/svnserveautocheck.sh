@@ -30,7 +30,7 @@
 # This script should be run from the top level of the Subversion
 # distribution; it's easiest to just run it as "make svnserveautocheck".
 # Like "make check", you can specify further options like
-# "make svnserveautocheck FS_TYPE=bdb TESTS=subversion/tests/cmdline/basic.py".
+# "make svnserveautocheck FS_TYPE=fsfs TESTS=subversion/tests/cmdline/basic.py".
 #
 # Other environment variables that can be passed:
 #
@@ -143,7 +143,7 @@ if type time > /dev/null ; then TIME_CMD() { time "$@"; } ; else TIME_CMD() { "$
 MAKE=${MAKE:-make}
 PATH="$PATH:/usr/sbin/:/usr/local/sbin/"
 
-ss > /dev/null 2>&1 || netstat > /dev/null 2>&1 || fail "unable to find ss or netstat required to find a free port"
+ss -n > /dev/null 2>&1 || netstat -n > /dev/null 2>&1 || fail "unable to find ss or netstat required to find a free port"
 
 SVNSERVE_PORT=$(random_port)
 while \

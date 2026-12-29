@@ -83,6 +83,39 @@ typedef svn_error_t *(svn_opt_subcommand_t)(
 
 /** One element of a subcommand dispatch table.
  *
+ * @since New in 1.16.
+ */
+typedef struct svn_opt_subcommand_desc4_t
+{
+  /** The full name of this command. */
+  const char *name;
+
+  /** Short one-line description of this command. */
+  const char *short_desc;
+
+  /** The function this command invokes. */
+  svn_opt_subcommand_t *cmd_func;
+
+  /** A list of alias names for this command (e.g., 'up' for 'update'). */
+  const char *aliases[SVN_OPT_MAX_ALIASES];
+
+  /** A multi-paragraph string describing this command. */
+  const char *help[SVN_OPT_MAX_PARAGRAPHS];
+
+  /** A list of options accepted by this command.  Each value in the
+   * array is a unique enum (the 2nd field in apr_getopt_option_t)
+   */
+  int valid_options[SVN_OPT_MAX_OPTIONS];
+
+  /** A list of option help descriptions, keyed by the option unique enum
+   * (the 2nd field in apr_getopt_option_t), which override the generic
+   * descriptions given in an apr_getopt_option_t on a per-subcommand basis.
+   */
+  struct { int optch; const char *desc; } desc_overrides[SVN_OPT_MAX_OPTIONS];
+} svn_opt_subcommand_desc4_t;
+
+/** One element of a subcommand dispatch table.
+ *
  * @since New in 1.11.
  */
 typedef struct svn_opt_subcommand_desc3_t
@@ -177,8 +210,20 @@ typedef struct svn_opt_subcommand_desc_t
  * Return the entry in @a table whose name matches @a cmd_name, or @c NULL if
  * none.  @a cmd_name may be an alias.
  *
- * @since New in 1.11.
+ * @since New in 1.16.
  */
+const svn_opt_subcommand_desc4_t *
+svn_opt_get_canonical_subcommand4(const svn_opt_subcommand_desc4_t *table,
+                                  const char *cmd_name);
+
+/**
+ * Same as svn_opt_get_canonical_subcommand4(), but with a different
+ * version of the subcommand description table.
+ *
+ * @since New in 1.11.
+ * @deprecated Provided for backward compatibility with the 1.10 API.
+ */
+SVN_DEPRECATED
 const svn_opt_subcommand_desc3_t *
 svn_opt_get_canonical_subcommand3(const svn_opt_subcommand_desc3_t *table,
                                   const char *cmd_name);
@@ -221,8 +266,22 @@ svn_opt_get_canonical_subcommand(const svn_opt_subcommand_desc_t *table,
  *
  * The returned value may be statically allocated, or allocated in @a pool.
  *
- * @since New in 1.11.
+ * @since New in 1.16.
  */
+const apr_getopt_option_t *
+svn_opt_get_option_from_code4(int code,
+                              const apr_getopt_option_t *option_table,
+                              const svn_opt_subcommand_desc4_t *command,
+                              apr_pool_t *pool);
+
+/**
+ * Same as svn_opt_get_option_from_code4(), but with a different
+ * version of the subcommand description table.
+ *4
+ * @since New in 1.11.
+ * @deprecated Provided for backward compatibility with the 1.10 API.
+ */
+SVN_DEPRECATED
 const apr_getopt_option_t *
 svn_opt_get_option_from_code3(int code,
                               const apr_getopt_option_t *option_table,
@@ -263,7 +322,19 @@ svn_opt_get_option_from_code(int code,
  * non-NULL, it is a zero-terminated array, and all subcommands take
  * the options listed in it.
  *
+ * @since New in 1.16.
+ */
+svn_boolean_t
+svn_opt_subcommand_takes_option5(const svn_opt_subcommand_desc4_t *command,
+                                 int option_code,
+                                 const int *global_options);
+
+/**
+ * Same as svn_opt_subcommand_takes_option5(), but with a different
+ * version of the subcommand description table.
+ *
  * @since New in 1.11.
+ * @deprecated Provided for backward compatibility with the 1.10 API.
  */
 svn_boolean_t
 svn_opt_subcommand_takes_option4(const svn_opt_subcommand_desc3_t *command,
@@ -322,7 +393,22 @@ svn_opt_subcommand_takes_option(const svn_opt_subcommand_desc_t *command,
  *
  * Use @a pool for temporary allocation.
  *
+ * @since New in 1.16.
+ */
+void
+svn_opt_print_generic_help4(const char *header,
+                            const svn_opt_subcommand_desc4_t *cmd_table,
+                            const apr_getopt_option_t *opt_table,
+                            const char *footer,
+                            apr_pool_t *pool,
+                            FILE *stream);
+
+/**
+ * Same as svn_opt_print_generic_help4(), but with a different
+ * version of the subcommand description table.
+ *
  * @since New in 1.11.
+ * @deprecated Provided for backward compatibility with the 1.10 API.
  */
 void
 svn_opt_print_generic_help3(const char *header,
@@ -393,6 +479,21 @@ svn_opt_format_option(const char **string,
  *
  * @since New in 1.11.
  */
+void
+svn_opt_subcommand_help5(const char *subcommand,
+                         const svn_opt_subcommand_desc4_t *table,
+                         const apr_getopt_option_t *options_table,
+                         const int *global_options,
+                         apr_pool_t *pool);
+
+/**
+ * Same as svn_opt_subcommand_help5(), but with a different
+ * version of the subcommand description table.
+ *
+ * @since New in 1.11.
+ * @deprecated Provided for backward compatibility with the 1.10 API.
+ */
+SVN_DEPRECATED
 void
 svn_opt_subcommand_help4(const char *subcommand,
                          const svn_opt_subcommand_desc3_t *table,
@@ -499,6 +600,18 @@ typedef struct svn_opt_revision_range_t
  */
 svn_error_t *
 svn_opt_parse_revnum(svn_revnum_t *rev, const char *str);
+
+/**
+ * Parse one revision specification from @a arg into @a revision. Use @a
+ * scratch_pool for temporary allocation.
+ *
+ * @since New in 1.16
+ * @see svn_opt_parse_revision
+ */
+svn_error_t *
+svn_opt_parse_one_revision(svn_opt_revision_t *revision,
+                           const char *arg,
+                           apr_pool_t *scratch_pool);
 
 /**
  * Set @a *start_revision and/or @a *end_revision according to @a arg,
@@ -613,9 +726,8 @@ svn_opt_resolve_revisions(svn_opt_revision_t *peg_rev,
 
 /**
  * Pull remaining target arguments from @a os into @a *targets_p,
- * converting them to UTF-8, followed by targets from @a known_targets
- * (which might come from, for example, the "--targets" command line
- * option), which are already in UTF-8.
+ * followed by targets from @a known_targets (which might come from,
+ * for example, the "--targets" command line option).
  *
  * On each URL target, do some IRI-to-URI encoding and some
  * auto-escaping.  On each local path, canonicalize case and path
@@ -631,9 +743,23 @@ svn_opt_resolve_revisions(svn_opt_revision_t *peg_rev,
  * error, and if this is the only type of error encountered, complete
  * the operation before returning the error(s).
  *
- * @since New in 1.5.
+ * @since New in 1.16.
  * @see svn_client_args_to_target_array()
  */
+svn_error_t *
+svn_opt_args_to_target_array4(apr_array_header_t **targets_p,
+                              apr_getopt_t *os,
+                              const apr_array_header_t *known_targets,
+                              apr_pool_t *pool);
+
+/**
+ * Similar to svn_opt_args_to_target_array4() except that it also performs
+ * conversion of the targets to UTF-8.
+ *
+ * @since New in 1.5.
+ * @deprecated Provided for backward compatibility with the 1.15 API.
+ */
+SVN_DEPRECATED
 svn_error_t *
 svn_opt_args_to_target_array3(apr_array_header_t **targets_p,
                               apr_getopt_t *os,
@@ -689,10 +815,24 @@ svn_opt_args_to_target_array(apr_array_header_t **targets_p,
  * const char * revprop names to svn_string_t * revprop values for use
  * with svn_repos_get_commit_editor5 and other get_commit_editor APIs.
  *
- * @since New in 1.6.
+ * @since New in 1.16.
  */
 svn_error_t *
-svn_opt_parse_revprop(apr_hash_t **revprops, const char *revprop_spec,
+svn_opt_parse_revprop2(apr_hash_t **revprops,
+                       const char *revprop_spec,
+                       apr_pool_t *pool);
+
+/**
+ * Similar to svn_opt_parse_revprop2() but also converts @a revprop_spec
+ * to UTF-8 before parsing it.
+ *
+ * @since New in 1.6.
+ * @deprecated Provided for backward compatibility with the 1.15 API.
+ */
+SVN_DEPRECATED
+svn_error_t *
+svn_opt_parse_revprop(apr_hash_t **revprops,
+                      const char *revprop_spec,
                       apr_pool_t *pool);
 
 
@@ -815,8 +955,30 @@ svn_opt_parse_path(svn_opt_revision_t *rev,
  * --version flag *and* subcommand arguments on a help command line.
  * The logic for handling such a situation should be in one place.
  *
- * @since New in 1.11.
+ * @since New in 1.16.
  */
+svn_error_t *
+svn_opt_print_help6(apr_getopt_t *os,
+                    const char *pgm_name,
+                    svn_boolean_t print_version,
+                    svn_boolean_t quiet,
+                    svn_boolean_t verbose,
+                    const char *version_footer,
+                    const char *header,
+                    const svn_opt_subcommand_desc4_t *cmd_table,
+                    const apr_getopt_option_t *option_table,
+                    const int *global_options,
+                    const char *footer,
+                    apr_pool_t *pool);
+
+/**
+ * Same as svn_opt_print_help6(), but with a different
+ * version of the subcommand description table.
+ *
+ * @since New in 1.11.
+ * @deprecated Provided for backward compatibility with the 1.10 API.
+ */
+SVN_DEPRECATED
 svn_error_t *
 svn_opt_print_help5(apr_getopt_t *os,
                     const char *pgm_name,

@@ -26,9 +26,9 @@
 #include "svn_opt.h"
 #include "svn_pools.h"
 #include "svn_repos.h"
-#include "svn_utf.h"
 #include "svn_path.h"
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_fspath.h"
 #include "private/svn_cmdline_private.h"
 #include "svn_private_config.h"
@@ -114,16 +114,15 @@ static svn_opt_subcommand_t
 /* Array of available subcommands.
  * The entire list must be terminated with an entry of nulls.
  */
-static const svn_opt_subcommand_desc3_t cmd_table[] =
+static const svn_opt_subcommand_desc4_t cmd_table[] =
 {
-  {"help", subcommand_help, {"?", "h"}, {(
+  {"help", "Describe the usage of this program or its subcommands.",
+    subcommand_help, {"?", "h"}, {(
     "usage: svnauthz help [SUBCOMMAND...]\n"
-    "\n"
-    "Describe the usage of this program or its subcommands.\n"
     )},
    {0} },
-  {"validate", subcommand_validate, {0} /* no aliases */, {(
-    "Checks the syntax of an authz file.\n"
+  {"validate", "Checks the syntax of an authz file.",
+    subcommand_validate, {0} /* no aliases */, {(
     "usage: 1. svnauthz validate TARGET\n"
     "       2. svnauthz validate --transaction TXN REPOS_PATH FILE_PATH\n"
     "\n"
@@ -140,8 +139,8 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     "    2   operational error\n"
     )},
    {'t'} },
-  {"accessof", subcommand_accessof, {0} /* no aliases */, {(
-    "Print or test the permissions set by an authz file.\n"
+  {"accessof", "Print or test the permissions set by an authz file.",
+    subcommand_accessof, {0} /* no aliases */, {(
     "usage: 1. svnauthz accessof TARGET\n"
     "       2. svnauthz accessof -t TXN REPOS_PATH FILE_PATH\n"
     "\n"
@@ -171,7 +170,7 @@ static const svn_opt_subcommand_desc3_t cmd_table[] =
     )},
    {'t', svnauthz__username, svnauthz__path, svnauthz__repos, svnauthz__is,
     svnauthz__groups_file, 'R'} },
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
 static svn_error_t *
@@ -198,7 +197,7 @@ subcommand_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
   version_footer = svn_stringbuf_create(fs_desc_start, pool);
   SVN_ERR(svn_fs_print_modules(version_footer, pool));
 
-  SVN_ERR(svn_opt_print_help5(os, "svnauthz",
+  SVN_ERR(svn_opt_print_help6(os, "svnauthz",
                               opt_state ? opt_state->version : FALSE,
                               FALSE, /* quiet */
                               FALSE, /* verbose */
@@ -235,8 +234,8 @@ handle_parser_warning(void *baton,
                       apr_pool_t *scratch_pool)
 {
   svn_handle_warning2(stderr, err, SVNAUTHZ_ERR_PREFIX);
-  SVN_UNUSED(baton);
-  SVN_UNUSED(scratch_pool);
+  SVN__UNUSED(baton);
+  SVN__UNUSED(scratch_pool);
 }
 
 
@@ -497,14 +496,14 @@ sub_main(int *exit_code,
 {
   svn_error_t *err;
 
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   struct svnauthz_opt_state opt_state = { 0 };
   apr_getopt_t *os;
   apr_array_header_t *received_opts;
   int i;
   const char **argv;
 
-  SVN_ERR(svn_cmdline__get_cstring_argv(&argv, argc, cmdline_argv, pool));
+  SVN_ERR(svn_cmdline__get_utf8_argv(&argv, argc, cmdline_argv, pool));
 
   /* Initialize the FS library. */
   SVN_ERR(svn_fs_initialize(pool));
@@ -546,7 +545,7 @@ sub_main(int *exit_code,
               opt_state.help = TRUE;
               break;
             case 't':
-              SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.txn, arg, pool));
+              opt_state.txn = apr_pstrdup(pool, arg);
               break;
             case 'R':
               opt_state.recursive = TRUE;
@@ -555,23 +554,19 @@ sub_main(int *exit_code,
               opt_state.version = TRUE;
               break;
             case svnauthz__username:
-              SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.username, arg, pool));
+              opt_state.username = apr_pstrdup(pool, arg);
               break;
             case svnauthz__path:
-              SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.fspath, arg, pool));
-              opt_state.fspath = svn_fspath__canonicalize(opt_state.fspath,
-                                                          pool);
+              opt_state.fspath = svn_fspath__canonicalize(arg, pool);
               break;
             case svnauthz__repos:
-              SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.repos_name, arg, pool));
+              opt_state.repos_name = apr_pstrdup(pool, arg);
               break;
             case svnauthz__is:
-              SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.is, arg, pool));
+              opt_state.is = apr_pstrdup(pool, arg);
               break;
             case svnauthz__groups_file:
-              SVN_ERR(
-                  svn_utf_cstring_to_utf8(&opt_state.groups_file,
-                                          arg, pool));
+              opt_state.groups_file = apr_pstrdup(pool, arg);
               break;
             default:
                 {
@@ -586,9 +581,9 @@ sub_main(int *exit_code,
     {
       /* Pre 1.8 compatibility mode. */
       if (argc == 1) /* No path argument */
-        subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "help");
+        subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "help");
       else
-        subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "validate");
+        subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "validate");
     }
 
   /* If the user asked for help, then the rest of the arguments are
@@ -596,7 +591,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is subcommand_help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(cmd_table, "help");
 
   if (subcommand == NULL)
     {
@@ -605,8 +600,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", subcommand_help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, subcommand_help, {0}, {""},
                   {svnauthz__version /* must accept its own option */ } };
 
               subcommand = &pseudo_cmd;
@@ -622,11 +617,9 @@ sub_main(int *exit_code,
         }
       else
         {
-          const char *first_arg;
+          const char *first_arg = os->argv[os->ind++];
 
-          SVN_ERR(svn_utf_cstring_to_utf8(&first_arg, os->argv[os->ind++],
-                                          pool));
-          subcommand = svn_opt_get_canonical_subcommand3(cmd_table, first_arg);
+          subcommand = svn_opt_get_canonical_subcommand4(cmd_table, first_arg);
           if (subcommand == NULL)
             {
               os->ind++;
@@ -655,13 +648,11 @@ sub_main(int *exit_code,
                                        "required"));
             }
 
-          SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.repos_path, os->argv[os->ind],
-                                              pool));
-          os->ind++;
-
           SVN_ERR(svn_dirent_internal_style_safe(&opt_state.repos_path, NULL,
-                                                 opt_state.repos_path,
+                                                 os->argv[os->ind],
                                                  pool, pool));
+
+          os->ind++;
         }
 
       /* Exactly 1 non-option argument */
@@ -672,8 +663,7 @@ sub_main(int *exit_code,
         }
 
       /* Grab AUTHZ_FILE from argv. */
-      SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.authz_file, os->argv[os->ind],
-                                          pool));
+      opt_state.authz_file = os->argv[os->ind];
 
       /* Canonicalize opt_state.authz_file appropriately. */
       SVN_ERR(canonicalize_access_file(&opt_state.authz_file,
@@ -701,11 +691,11 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id, NULL))
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id, NULL))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, options_table, subcommand,
+            svn_opt_get_option_from_code4(opt_id, options_table, subcommand,
                                           pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')

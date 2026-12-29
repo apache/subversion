@@ -34,6 +34,7 @@ Blanket commit access:
           maxb   Max Bowsher <maxb1@ukf.net>
        dberlin   Daniel Berlin <dberlin@dberlin.org>
      danderson   David Anderson <david.anderson@natulte.net>
+          ivan   Ivan Zhakov <chemodax@gmail.com>
         djames   David James <james@cs.toronto.edu>
         pburba   Paul Burba <pburba@collab.net>
        glasser   David Glasser <glasser@davidglasser.net>
@@ -45,7 +46,6 @@ Blanket commit access:
       arfrever   Arfrever Frehtes Taifersar Arahesis <arfrever.fta@gmail.com>
           stsp   Stefan Sperling <stsp@elego.de>
            kou   Kouhei Sutou <kou@cozmixng.org>
-      danielsh   Daniel Shahaf <d.s@daniel.shahaf.name>
         peters   Peter Samuelson <peter@p12n.org>
       rhuijben   Bert Huijben <rhuijben@apache.org>
       stylesen   Senthil Kumaran S <stylesen@gmail.com>
@@ -68,6 +68,7 @@ Blanket commit access:
         vinc17   Vincent Lefevre <vincent@vinc17.net>
         rinrab   Timofei Zhakov <tima@chemodax.net>
        minfrin   Graham Leggett <minfrin@sharp.fm>
+     lyalyakin   Pavel Lyalyakin <pavel.lyalyakin@visualsvn.com>
 
 [[END ACTIVE FULL COMMITTERS.  LEAVE THIS LINE HERE; SCRIPTS LOOK FOR IT.]]
 
@@ -85,8 +86,8 @@ Full committers who have asked to be listed as dormant:
        malcolm   Malcolm Rowe <malcolm-svn-dev@farside.org.uk>
          naked   Nuutti Kotivuori <naked@iki.fi>
      ringstrom   Tobias Ringström <tobias@ringstrom.mine.nu>
-          ivan   Ivan Zhakov <chemodax@gmail.com>
       luke1410   Stefan Hett <luke1410@posteo.de>
+      danielsh   Daniel Shahaf <d.s@daniel.shahaf.name>
 
 
 Partial committers who have asked to be listed as dormant:
@@ -178,17 +179,19 @@ Commit access for specific areas:
       prabhugs   Prabhu Gnana Sundar <pprabhugs@gmail.com>   (verify-keep-going)
         schabi   Markus Schaber <schabi@apache.org>          (testsuite)
            gbg   Gabriela Gibson <gabriela.gibson@gmail.com> (gtest)
-     lyalyakin   Pavel Lyalyakin <pavel.lyalyakin@visualsvn.com> (site)
 
   Translation of message files:
 
        niqueco   Nicolás Lichtmaier <nick@reloco.com.ar>     (po: es)
         luebbe   Lübbe Onken <luebbe@tigris.org>             (po: de)
     jensseidel   Jens Seidel <jensseidel@users.sf.net>       (po: de)
-      oyvindmo   Øyvind Møll <svn@moll.no>                   (po: nb)
+      oyvindmo   Øyvind Møll <svn@moll.no>                   (po: nb) [EMAIL
+                                                             IS BOUNCING]
       sunny256   Øyvind A. Holm <sunny@sunbase.org>          (po: nb)
-        jzgoda   Jaroslaw Zgoda <jzgoda@o2.pl>               (po: pl)
-        plasma   Wei-Hon Chen <plasma@ms9.hinet.net>         (po: zh_TW)
+        jzgoda   Jaroslaw Zgoda <jzgoda@o2.pl>               (po: pl) [EMAIL
+                                                             IS BOUNCING]
+        plasma   Wei-Hon Chen <plasma@ms9.hinet.net>         (po: zh_TW) [EMAIL
+                                                             IS BOUNCING]
        jihuang   June-Yen Huang <jihuang@iis.sinica.edu.tw>  (po: zh_TW) [EMAIL
                                                              IS BOUNCING]
        marcosc   Marcos Chaves <marcos.nospam@gmail.com>     (po: pt_BR)
@@ -223,6 +226,7 @@ giorgio_valoti   Giorgio Valoti <giorgio_v@mac.com>          (po: it)
          moklo   Morten Kloster <morklo@gmail.com>           (diff-improvements br.)
           vmpn   Vladimir Berezniker <vmpn@hitechman.com>    (javahl-ra br.)
        peterba   Peter Balogh <peterba@apache.org>           (mfa)
+         jpeck   Jordan Peck <jordan.me2@gmail.com>          (experimental br's)
 
   Subprojects that are complete, abandoned or have moved elsewhere:
 

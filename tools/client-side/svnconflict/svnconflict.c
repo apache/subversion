@@ -44,7 +44,6 @@
 #include "svn_error.h"
 #include "svn_io.h"
 #include "svn_opt.h"
-#include "svn_utf.h"
 #include "svn_auth.h"
 #include "svn_hash.h"
 #include "svn_version.h"
@@ -148,17 +147,17 @@ static const int svnconflict_global_options[] =
 { opt_auth_username, opt_auth_password, opt_auth_password_from_stdin,
   opt_config_dir, opt_config_options, 0 };
 
-static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
+static const svn_opt_subcommand_desc4_t svnconflict_cmd_table[] =
 {
   /* This command is also invoked if we see option "--help", "-h" or "-?". */
-  { "help", svnconflict_help, {"?", "h"}, {N_(
-     "Describe the usage of this program or its subcommands.\n"
+  { "help", "Describe the usage of this program or its subcommands.",
+    svnconflict_help, {"?", "h"}, {N_(
      "usage: help [SUBCOMMAND...]\n"
     )},
     {0} },
 
-  { "list", svnconflict_list, {"ls"}, {N_(
-     "List conflicts at a conflicted path.\n"
+  { "list", "List conflicts at a conflicted path.",
+    svnconflict_list, {"ls"}, {N_(
      "usage: list PATH\n"
      "\n"), N_(
      "  List conflicts at PATH, one per line. Possible conflicts are:\n"
@@ -180,8 +179,8 @@ static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
     )},
     {0}, },
 
-  { "options-text", svnconflict_options_text, {0}, {N_(
-     "List options for resolving a text conflict at path.\n"
+  { "options-text", "List options for resolving a text conflict at path.",
+     svnconflict_options_text, {0}, {N_(
      "usage: options-text PATH\n"
      "\n"), N_(
      "  List text conflict resolution options at PATH, one per line.\n"
@@ -190,8 +189,8 @@ static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
     )},
     {0}, },
 
-  { "options-prop", svnconflict_options_prop, {0}, {N_(
-     "List options for resolving a property conflict at path.\n"
+  { "options-prop", "List options for resolving a property conflict at path.",
+     svnconflict_options_prop, {0}, {N_(
      "usage: options-prop PATH\n"
      "\n"), N_(
      "  List property conflict resolution options at PATH, one per line.\n"
@@ -200,8 +199,8 @@ static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
     )},
     {0}, },
 
-  { "options-tree", svnconflict_options_tree, {0}, {N_(
-     "List options for resolving a tree conflict at path.\n"
+  { "options-tree", "List options for resolving a tree conflict at path.",
+     svnconflict_options_tree, {0}, {N_(
      "usage: options-tree PATH\n"
      "\n"), N_(
      "  List tree conflict resolution options at PATH, one per line.\n"
@@ -210,8 +209,8 @@ static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
     )},
     {0}, },
 
-  { "resolve-text", svnconflict_resolve_text, {0}, {N_(
-     "Resolve the text conflict at path.\n"
+  { "resolve-text", "Resolve the text conflict at path.",
+     svnconflict_resolve_text, {0}, {N_(
      "usage: resolve-text OPTION_ID PATH\n"
      "\n"), N_(
      "  Resolve the text conflict at PATH with a given resolution option.\n"
@@ -219,8 +218,8 @@ static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
     )},
     {0}, },
 
-  { "resolve-prop", svnconflict_resolve_prop, {0}, {N_(
-     "Resolve the property conflict at path.\n"
+  { "resolve-prop", "Resolve the property conflict at path.",
+     svnconflict_resolve_prop, {0}, {N_(
      "usage: resolve-prop PROPNAME OPTION_ID PATH\n"
      "\n"), N_(
      "  Resolve conflicted property PROPNAME at PATH with a given resolution option.\n"
@@ -228,8 +227,8 @@ static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
     )},
     {0}, },
 
-  { "resolve-tree", svnconflict_resolve_tree, {0}, {N_(
-     "Resolve the tree conflict at path.\n"
+  { "resolve-tree", "Resolve the tree conflict at path.",
+     svnconflict_resolve_tree, {0}, {N_(
      "usage: resolve-tree OPTION_ID PATH\n"
      "\n"), N_(
      "  Resolve the tree conflict at PATH with a given resolution option.\n"
@@ -237,7 +236,7 @@ static const svn_opt_subcommand_desc3_t svnconflict_cmd_table[] =
     )},
     {0}, },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
 /* Version compatibility check */
@@ -298,7 +297,7 @@ svnconflict_help(apr_getopt_t *os, void *baton, apr_pool_t *pool)
       SVN_ERR(svn_ra_print_modules(version_footer, pool));
     }
 
-  SVN_ERR(svn_opt_print_help5(os,
+  SVN_ERR(svn_opt_print_help6(os,
                               "svnconflict",   /* ### erm, derive somehow? */
                               opt_state ? opt_state->version : FALSE,
                               FALSE, /* quiet */
@@ -645,7 +644,7 @@ sub_main(int *exit_code,
   apr_array_header_t *received_opts;
   svnconflict_cmd_baton_t command_baton;
   int i;
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   svn_auth_baton_t *ab;
   svn_config_t *cfg_config;
   apr_hash_t *cfg_hash;
@@ -684,12 +683,11 @@ sub_main(int *exit_code,
   os->interleave = 1;
   while (1)
     {
-      const char *opt_arg;
       const char *utf8_opt_arg;
 
       /* Parse the next option. */
       apr_status_t apr_err = apr_getopt_long(os, svnconflict_options, &opt_id,
-                                             &opt_arg);
+                                             &utf8_opt_arg);
       if (APR_STATUS_IS_EOF(apr_err))
         break;
       else if (apr_err)
@@ -711,18 +709,15 @@ sub_main(int *exit_code,
         opt_state.version = TRUE;
         break;
       case opt_auth_username:
-        SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.auth_username,
-                                        opt_arg, pool));
+        opt_state.auth_username = apr_pstrdup(pool, utf8_opt_arg);
         break;
       case opt_auth_password:
-        SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.auth_password,
-                                        opt_arg, pool));
+        opt_state.auth_password = apr_pstrdup(pool, utf8_opt_arg);
         break;
       case opt_auth_password_from_stdin:
         read_pass_from_stdin = TRUE;
         break;
       case opt_config_dir:
-        SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
         SVN_ERR(svn_dirent_internal_style_safe(&opt_state.config_dir, NULL,
                                                utf8_opt_arg, pool, pool));
         break;
@@ -732,7 +727,6 @@ sub_main(int *exit_code,
                    apr_array_make(pool, 1,
                                   sizeof(svn_cmdline__config_argument_t*));
 
-        SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
         SVN_ERR(svn_cmdline__parse_config_option(opt_state.config_options,
                                                  utf8_opt_arg, "svnconflict: ",
                                                  pool));
@@ -750,7 +744,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is svnconflict_help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(svnconflict_cmd_table,
+    subcommand = svn_opt_get_canonical_subcommand4(svnconflict_cmd_table,
                                                    "help");
 
   /* If we're not running the `help' subcommand, then look for a
@@ -762,8 +756,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", svnconflict_help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, svnconflict_help, {0}, {""},
                   {opt_version,    /* must accept its own option */
                    opt_config_dir  /* all commands accept this */
                   } };
@@ -782,11 +776,9 @@ sub_main(int *exit_code,
         }
       else
         {
-          const char *first_arg;
+          const char *first_arg = os->argv[os->ind++];
 
-          SVN_ERR(svn_utf_cstring_to_utf8(&first_arg, os->argv[os->ind++],
-                                          pool));
-          subcommand = svn_opt_get_canonical_subcommand3(svnconflict_cmd_table,
+          subcommand = svn_opt_get_canonical_subcommand4(svnconflict_cmd_table,
                                                          first_arg);
           if (subcommand == NULL)
             {
@@ -813,12 +805,12 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id,
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id,
                                              svnconflict_global_options))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, svnconflict_options,
+            svn_opt_get_option_from_code4(opt_id, svnconflict_options,
                                           subcommand, pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')

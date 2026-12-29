@@ -42,6 +42,7 @@
 #include "svn_pools.h"
 #include "svn_utf.h"
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_error_private.h"
 #include "svn_private_config.h"
 
@@ -150,7 +151,7 @@ svn_error__locate(const char *file, long line)
 static apr_status_t err_abort(void *data)
 {
   svn_error_t *err = data;  /* For easy viewing in a debugger */
-  SVN_UNUSED(err);
+  SVN__UNUSED(err);
 
   if (!getenv("SVN_DBG_NO_ABORT_ON_ERROR_LEAK"))
     abort();

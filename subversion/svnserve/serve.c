@@ -51,6 +51,7 @@
 #include "svn_mergeinfo.h"
 #include "svn_user.h"
 
+#include "private/svn_compiler_hints.h"
 #include "private/svn_log.h"
 #include "private/svn_mergeinfo_private.h"
 #include "private/svn_ra_svn_private.h"
@@ -4201,7 +4202,7 @@ handle_authz_warning(void *baton,
 {
   server_baton_t *const server_baton = baton;
   log_warning(err, server_baton);
-  SVN_UNUSED(scratch_pool);
+  SVN__UNUSED(scratch_pool);
 }
 
 /* Construct the server baton for CONN using PARAMS and return it in *BATON.

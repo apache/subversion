@@ -221,17 +221,18 @@ const int svn_min__global_options[] =
   opt_config_dir, opt_config_options, 0
 };
 
-const svn_opt_subcommand_desc3_t svn_min__cmd_table[] =
+const svn_opt_subcommand_desc4_t svn_min__cmd_table[] =
 {
-  { "help", svn_min__help, {"?", "h"}, {N_(
-     "Describe the usage of this program or its subcommands.\n"
+  { "help", "Describe the usage of this program or its subcommands.",
+     svn_min__help, {"?", "h"}, {N_(
      "usage: help [SUBCOMMAND...]\n"
     )},
     {0} },
 
   /* This command is also invoked if we see option "--help", "-h" or "-?". */
 
-  { "analyze", svn_min__analyze, { "analyse" }, {N_(
+  { "analyze", "Analyze a sub-tree mergeinfo.",
+     svn_min__analyze, { "analyse" }, {N_(
      "Generate a report of which part of the sub-tree mergeinfo can be\n"
      "removed and which part can't.\n"
      "usage: analyze [WCPATH...]\n"
@@ -251,8 +252,8 @@ const svn_opt_subcommand_desc3_t svn_min__cmd_table[] =
      opt_remove_obsoletes, opt_remove_redundant,
      opt_remove_redundant_misaligned, opt_combine_ranges} },
 
-  { "normalize", svn_min__normalize, { 0 }, {N_(
-     "Normalize / reduce the mergeinfo throughout the working copy sub-tree.\n"
+  { "normalize", "Normalize / reduce the mergeinfo throughout the working copy sub-tree.",
+    svn_min__normalize, { 0 }, {N_(
      "usage: normalize [WCPATH...]\n"
      "\n"), N_(
      "  If neither --remove-obsoletes, --remove-redundant, --combine-ranges\n"
@@ -335,7 +336,8 @@ const svn_opt_subcommand_desc3_t svn_min__cmd_table[] =
      opt_remove_obsoletes, opt_remove_redundant,
      opt_remove_redundant_misaligned, opt_combine_ranges} },
 
-  { "remove-branches", svn_min__remove_branches, { 0 }, {N_(
+  { "remove-branches", "Remove mergeinfo referring to given branches.",
+     svn_min__remove_branches, { 0 }, {N_(
      "Read a list of branch names from the given file and remove all\n"
      "mergeinfo referring to these branches from the given targets.\n"
      "usage: remove-branches [WCPATH...] --file FILE\n"
@@ -352,7 +354,7 @@ const svn_opt_subcommand_desc3_t svn_min__cmd_table[] =
     )},
     {opt_targets, opt_depth, opt_dry_run, 'q', 'v', 'F'} },
 
-  { NULL, NULL, {0}, {NULL}, {0} }
+  { NULL, NULL, NULL, {0}, {NULL}, {0} }
 };
 
 
@@ -420,7 +422,7 @@ sub_main(int *exit_code,
   svn_client_ctx_t *ctx;
   apr_array_header_t *received_opts;
   int i;
-  const svn_opt_subcommand_desc3_t *subcommand = NULL;
+  const svn_opt_subcommand_desc4_t *subcommand = NULL;
   svn_min__cmd_baton_t command_baton = { 0 };
   svn_auth_baton_t *ab;
   svn_config_t *cfg_config;
@@ -435,7 +437,7 @@ sub_main(int *exit_code,
   /* Check library versions */
   SVN_ERR(check_lib_versions());
 
-  SVN_ERR(svn_cmdline__get_cstring_argv(&argv, argc, cmdline_argv, pool));
+  SVN_ERR(svn_cmdline__get_utf8_argv(&argv, argc, cmdline_argv, pool));
 
 #if defined(WIN32) || defined(__CYGWIN__)
   /* Set the working copy administrative directory name. */
@@ -465,12 +467,11 @@ sub_main(int *exit_code,
   os->interleave = 1;
   while (1)
     {
-      const char *opt_arg;
       const char *utf8_opt_arg;
 
       /* Parse the next option. */
       apr_status_t apr_err = apr_getopt_long(os, svn_min__options, &opt_id,
-                                             &opt_arg);
+                                             &utf8_opt_arg);
       if (APR_STATUS_IS_EOF(apr_err))
         break;
       else if (apr_err)
@@ -496,7 +497,6 @@ sub_main(int *exit_code,
         break;
       case 'F':
         /* We read the raw file content here. */
-        SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
         SVN_ERR(svn_stringbuf_from_file2(&(opt_state.filedata),
                                          utf8_opt_arg, pool));
         break;
@@ -504,7 +504,6 @@ sub_main(int *exit_code,
         {
           svn_stringbuf_t *buffer, *buffer_utf8;
 
-          SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
           SVN_ERR(svn_stringbuf_from_file2(&buffer, utf8_opt_arg, pool));
           SVN_ERR(svn_utf_stringbuf_to_utf8(&buffer_utf8, buffer, pool));
           opt_state.targets = svn_cstring_split(buffer_utf8->data, "\n\r",
@@ -512,7 +511,6 @@ sub_main(int *exit_code,
         }
         break;
       case opt_depth:
-        SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
         opt_state.depth = svn_depth_from_word(utf8_opt_arg);
         if (opt_state.depth == svn_depth_unknown
             || opt_state.depth == svn_depth_exclude)
@@ -531,12 +529,10 @@ sub_main(int *exit_code,
         opt_state.dry_run = TRUE;
         break;
       case opt_auth_username:
-        SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.auth_username,
-                                        opt_arg, pool));
+        opt_state.auth_username = apr_pstrdup(pool, utf8_opt_arg);
         break;
       case opt_auth_password:
-        SVN_ERR(svn_utf_cstring_to_utf8(&opt_state.auth_password,
-                                        opt_arg, pool));
+        opt_state.auth_password = apr_pstrdup(pool, utf8_opt_arg);
         break;
       case opt_auth_password_from_stdin:
         read_pass_from_stdin = TRUE;
@@ -567,7 +563,6 @@ sub_main(int *exit_code,
         opt_state.trust_server_cert_other_failure = TRUE;
         break;
       case opt_config_dir:
-        SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
         SVN_ERR(svn_dirent_internal_style_safe(&opt_state.config_dir, NULL,
                                                utf8_opt_arg, pool, pool));
         break;
@@ -577,7 +572,6 @@ sub_main(int *exit_code,
                    apr_array_make(pool, 1,
                                   sizeof(svn_cmdline__config_argument_t*));
 
-        SVN_ERR(svn_utf_cstring_to_utf8(&utf8_opt_arg, opt_arg, pool));
         SVN_ERR(svn_cmdline__parse_config_option(opt_state.config_options,
                                                  utf8_opt_arg,
                                                  "svn-mi-normalizer: ",
@@ -635,7 +629,7 @@ sub_main(int *exit_code,
      just typos/mistakes.  Whatever the case, the subcommand to
      actually run is svn_cl__help(). */
   if (opt_state.help)
-    subcommand = svn_opt_get_canonical_subcommand3(svn_min__cmd_table, "help");
+    subcommand = svn_opt_get_canonical_subcommand4(svn_min__cmd_table, "help");
 
   /* If we're not running the `help' subcommand, then look for a
      subcommand in the first argument. */
@@ -646,8 +640,8 @@ sub_main(int *exit_code,
           if (opt_state.version)
             {
               /* Use the "help" subcommand to handle the "--version" option. */
-              static const svn_opt_subcommand_desc3_t pseudo_cmd =
-                { "--version", svn_min__help, {0}, {""},
+              static const svn_opt_subcommand_desc4_t pseudo_cmd =
+                { "--version", NULL, svn_min__help, {0}, {""},
                   {opt_version,    /* must accept its own option */
                    'q',            /* brief output */
                    'v',            /* verbose output */
@@ -668,11 +662,9 @@ sub_main(int *exit_code,
         }
       else
         {
-          const char *first_arg;
+          const char *first_arg = os->argv[os->ind++];
 
-          SVN_ERR(svn_utf_cstring_to_utf8(&first_arg, os->argv[os->ind++],
-                                          pool));
-          subcommand = svn_opt_get_canonical_subcommand3(svn_min__cmd_table,
+          subcommand = svn_opt_get_canonical_subcommand4(svn_min__cmd_table,
                                                          first_arg);
           if (subcommand == NULL)
             {
@@ -700,12 +692,12 @@ sub_main(int *exit_code,
       if (opt_id == 'h' || opt_id == '?')
         continue;
 
-      if (! svn_opt_subcommand_takes_option4(subcommand, opt_id,
+      if (! svn_opt_subcommand_takes_option5(subcommand, opt_id,
                                              svn_min__global_options))
         {
           const char *optstr;
           const apr_getopt_option_t *badopt =
-            svn_opt_get_option_from_code3(opt_id, svn_min__options,
+            svn_opt_get_option_from_code4(opt_id, svn_min__options,
                                           subcommand, pool);
           svn_opt_format_option(&optstr, badopt, FALSE, pool);
           if (subcommand->name[0] == '-')
@@ -869,7 +861,7 @@ sub_main(int *exit_code,
    * The help sub-command will do its own parsing. */
   if (strcmp(subcommand->name, "help"))
     {
-      SVN_ERR(svn_client_args_to_target_array2(&opt_state.targets,
+      SVN_ERR(svn_client_args_to_target_array3(&opt_state.targets,
                                               os, opt_state.targets,
                                               ctx, FALSE, pool));
 

@@ -24,10 +24,12 @@
 #include <assert.h>
 
 #include "svn_error.h"
+#include "svn_types.h"
+#include "private/svn_compiler_hints.h"
 #include "private/svn_subr_private.h"
+#include "private/svn_private.h"
 
 #include "svn_private_config.h"
-#include "svn_types.h"
 
 #ifdef SVN_INTERNAL_LZ4
 #include "lz4/lz4internal.h"
@@ -186,7 +188,14 @@ svn_lz4__compress_create(svn_lz4__compress_ctx_t **cctx_out,
     LZ4HC_CLEVEL_MIN,           /* compressionLevel */
     0,                          /* autoFlush */
     1,                          /* favorDecSpeed */
+    /* The reserved fields changed in LZ4 1.11 */
+#if LZ4_VERSION_MAJOR == 1 && LZ4_VERSION_MINOR < 11
     { 0 }                       /* reserved */
+#else
+    0,                          /* nbWorkers */
+    0,                          /* reserved1 */
+    0,                          /* reserved0 */
+#endif
   };
 
   LZ4F_cctx *ctx;
