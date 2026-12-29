@@ -53,14 +53,14 @@ SVN_VER_MINOR = 16
 DEFAULT_COMPATIBLE_VERSION = "1.8"
 
 def svn_wc__min_supported_format_version():
-  return '1.8'
+  return DEFAULT_COMPATIBLE_VERSION
 
 def svn_wc__max_supported_format_version():
-  return '1.15'
+  return '1.%d' % SVN_VER_MINOR
 
 def svn_wc__is_supported_format_version(v):
   major, minor = v.split('.')
-  return int(major) == 1 and int(minor) in range(8, 15+1)
+  return int(major) == 1 and int(minor) in range(8, SVN_VER_MINOR + 1)
 
 ######################################################################
 #

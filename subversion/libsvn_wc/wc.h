@@ -181,6 +181,14 @@ extern "C" {
               whenever you change this value! */
 #define SVN_WC__VERSION 33
 
+/* The major and minor version that introduced SVN_WC__VERSION. */
+#define SVN_WC__VERSION_CURRENT_MAJOR 1
+#define SVN_WC__VERSION_CURRENT_MINOR 16
+
+/* The oldest 1.x minor version whose format we still support */
+#define SVN_WC__VERSION_OLDEST_MAJOR 1
+#define SVN_WC__VERSION_OLDEST_MINOR 8
+
 /* The minimum WC version supported by the client.
  *
  * @see svn_wc__min_supported_format()

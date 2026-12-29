@@ -801,7 +801,7 @@ PRAGMA user_version = 32;
 -- STMT_UPGRADE_TO_33
 ALTER TABLE PRISTINE
   ADD COLUMN contents_check INTEGER NOT NULL DEFAULT 4294967295  /* invalid */
-  CHECK (contents_check >= 0 AND contents_check < 4294967296));  /* 2^32 */
+  CHECK (contents_check >= 0 AND contents_check < 4294967296);   /* 2^32 */
 ALTER TABLE PRISTINE ADD COLUMN contents BLOB;
 
 ALTER TABLE SETTINGS ADD COLUMN pristine_blob INTEGER;

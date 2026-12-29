@@ -1741,8 +1741,11 @@ svn_wc__min_supported_format(void)
 svn_boolean_t
 svn_wc__is_supported_format_version(const svn_version_t *version)
 {
-  return (version->major == 1
-          && (version->minor >= 8 && version->minor <= 15));
+  /* Will work only as long as oldest and current major numbers are equal. */
+  return (version->major == SVN_WC__VERSION_OLDEST_MAJOR
+          && version->major == SVN_WC__VERSION_CURRENT_MAJOR
+          && version->minor >= SVN_WC__VERSION_OLDEST_MINOR
+          && version->minor <= SVN_WC__VERSION_CURRENT_MINOR);
 }
 
 const svn_version_t *
@@ -1750,7 +1753,11 @@ svn_wc__max_supported_format_version(void)
 {
   /* NOTE: For consistency, always return the version
      that first introduced the latest supported format. */
-  static const svn_version_t version = { 1, 15, 0, NULL };
+  static const svn_version_t version = {
+    SVN_WC__VERSION_CURRENT_MAJOR,
+    SVN_WC__VERSION_CURRENT_MINOR,
+    0, NULL
+  };
   return &version;
 }
 
@@ -1759,7 +1766,11 @@ svn_wc__min_supported_format_version(void)
 {
   /* NOTE: For consistency, always return the version
      that first introduced the earliest supported format. */
-  static const svn_version_t version = { 1, 8, 0, NULL };
+  static const svn_version_t version = {
+    SVN_WC__VERSION_OLDEST_MAJOR,
+    SVN_WC__VERSION_OLDEST_MINOR,
+    0, NULL
+  };
   return &version;
 }
 
