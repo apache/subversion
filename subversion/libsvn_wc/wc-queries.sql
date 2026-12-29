@@ -1858,10 +1858,20 @@ FROM pristine WHERE refcount = 0
 -- STMT_SELECT_SETTINGS
 SELECT store_pristine FROM settings WHERE wc_id = ?1
 
+-- STMT_SELECT_SETTINGS_PRISTINE_BLOB_COMPRESS
+SELECT store_pristine, pristine_blob, compress_pristine
+FROM settings WHERE wc_id = ?1
+
 -- STMT_UPSERT_SETTINGS
-INSERT INTO settings (wc_id, store_pristine)
-VALUES (?1, ?2)
-ON CONFLICT(wc_id) DO UPDATE SET store_pristine=?2
+INSERT INTO settings (wc_id, store_pristine) VALUES (?1, ?2)
+ON CONFLICT(wc_id) DO UPDATE SET store_pristine = ?2
+
+-- STMT_UPSERT_SETTINGS_PRISTINE_BLOB_COMPRESS
+INSERT INTO settings
+  (wc_id, store_pristine, pristine_blob, compress_pristine)
+  VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT(wc_id) DO UPDATE
+  SET store_pristine = ?2, pristine_blob = ?3, compress_pristine = ?4
 
 /* ------------------------------------------------------------------------- */
 

@@ -780,18 +780,33 @@ INSERT OR IGNORE INTO SETTINGS SELECT id, 1 FROM WCROOT;
 PRAGMA user_version = 32;
 
 /* ------------------------------------------------------------------------- */
-/* Format 33 adds the 'contents BLOB' and 'contents_check INTEGER'
-   columns to the PRISTINES table. When 'contents' is NULL, the pristine
-   text is stored in a file on disk. Otherwise, the contents of the BLOB
-   are the possibly compressed pristine text. 'contents_check' is the
-   Adler-32 checksum of the actual data stored in the pristine contents,
-   not of the source data, unlike 'checksum' and 'md5_checksum'. This
-   difference is important when the pristine contents are compressed.
+/* Format 33 adds support for storing pristines in the database and
+   compressing pristine contents. It makes the following schema changes:
+
+   1. PRISTINES table: adds the columns 'contents BLOB' and 'contents_check
+      INTEGER'. When 'contents' is NULL, the pristine text is stored in a file
+      on disk. Otherwise, the contents of the BLOB are the possibly compressed
+      pristine text. 'contents_check' is the Adler-32 checksum of the actual
+      data stored in the pristine contents, not of the source data, unlike
+      'checksum' and 'md5_checksum'. This difference is important when the
+      pristine contents are compressed.
+
+   2. SETTINGS table: adds the colums 'pristine_blob' and 'compress_pristine',
+      both default to false. When 'pristine_blob' is set, small pristine
+      contents up to ~64 KiB will be stored in the PRISTINE.contents BLOB. When
+      'compress_pristine' is set, the pristine contents will be compressed in
+      the LZ4 frame format (compatible with lz4/unlz4) if the first ~64 KiB of
+      the contents are compressible -- this is an in-memory test.
  */
 -- STMT_UPGRADE_TO_33
-ALTER TABLE PRISTINE ADD COLUMN contents_check INTEGER NOT NULL
+ALTER TABLE PRISTINE
+  ADD COLUMN contents_check INTEGER NOT NULL DEFAULT 4294967295  /* invalid */
   CHECK (contents_check >= 0 AND contents_check < 4294967296));  /* 2^32 */
 ALTER TABLE PRISTINE ADD COLUMN contents BLOB;
+
+ALTER TABLE SETTINGS ADD COLUMN pristine_blob INTEGER;
+ALTER TABLE SETTINGS ADD COLUMN compress_pristine INTEGER;
+UPDATE SETTINGS SET pristine_blob = 0, compress_pristine = 0;
 
 PRAGMA user_version = 33;
 

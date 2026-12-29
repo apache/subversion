@@ -235,6 +235,20 @@ extern "C" {
 /* Starting from this version, the DB stores per-WC settings. */
 #define SVN_WC__HAS_SETTINGS 32
 
+/* Settings contain pristine in-blob/compress options. */
+#define SVN_WC__HAS_SETTINGS_PRISTINE_BLOB_COMPRESS 33
+
+/* Small pristines may be stored in BLOBs in the DB. */
+#define SVN_WC__HAS_PRISTINE_IN_BLOB 33
+
+/* Pristines may be compressed. */
+#define SVN_WC__HAS_COMPRESSED_PRISTINE 33
+
+/* Pristine compression states. */
+#define SVN_WC__PRISTINE_UNCOMPRESSED   NULL
+#define SVN_WC__PRISTINE_COMPRESSED_LZ4 0
+
+
 /* Return true iff error E indicates an "is not a working copy" type
    of error, either because something wasn't a working copy at all, or
    because it's a working copy from a previous version (in need of
@@ -529,20 +543,6 @@ svn_wc__internal_transmit_prop_deltas(svn_wc__db_t *db,
                                      const svn_delta_editor_t *editor,
                                      void *baton,
                                      apr_pool_t *scratch_pool);
-
-/* Library-internal version of svn_wc_ensure_adm4(). */
-svn_error_t *
-svn_wc__internal_ensure_adm(svn_wc__db_t *db,
-                            int target_format,
-                            const char *local_abspath,
-                            const char *url,
-                            const char *repos_root_url,
-                            const char *repos_uuid,
-                            svn_revnum_t revision,
-                            svn_depth_t depth,
-                            svn_boolean_t store_pristine,
-                            apr_pool_t *scratch_pool);
-
 
 /* Library-internal version of svn_wc__changelist_match(). */
 svn_boolean_t

@@ -247,17 +247,18 @@ init_adm(svn_wc__db_t *db,
 }
 
 svn_error_t *
-svn_wc__internal_ensure_adm(svn_wc__db_t *db,
-                            int target_format,
-                            const char *local_abspath,
-                            const char *url,
-                            const char *repos_root_url,
-                            const char *repos_uuid,
-                            svn_revnum_t revision,
-                            svn_depth_t depth,
-                            svn_boolean_t store_pristine,
-                            apr_pool_t *scratch_pool)
+svn_wc__ensure_adm(svn_wc_context_t *wc_ctx,
+                   int target_format,
+                   const char *local_abspath,
+                   const char *url,
+                   const char *repos_root_url,
+                   const char *repos_uuid,
+                   svn_revnum_t revision,
+                   svn_depth_t depth,
+                   svn_boolean_t store_pristine,
+                   apr_pool_t *scratch_pool)
 {
+  svn_wc__db_t *const db = wc_ctx->db;
   int present_format;
   const char *original_repos_relpath;
   const char *original_root_url;
@@ -404,24 +405,6 @@ svn_wc__internal_ensure_adm(svn_wc__db_t *db,
     }
 
   return SVN_NO_ERROR;
-}
-
-svn_error_t *
-svn_wc__ensure_adm(svn_wc_context_t *wc_ctx,
-                   int target_format,
-                   const char *local_abspath,
-                   const char *url,
-                   const char *repos_root_url,
-                   const char *repos_uuid,
-                   svn_revnum_t revision,
-                   svn_depth_t depth,
-                   svn_boolean_t store_pristine,
-                   apr_pool_t *scratch_pool)
-{
-  return svn_error_trace(
-    svn_wc__internal_ensure_adm(wc_ctx->db, target_format, local_abspath,
-                                url, repos_root_url, repos_uuid, revision,
-                                depth, store_pristine, scratch_pool));
 }
 
 svn_error_t *
