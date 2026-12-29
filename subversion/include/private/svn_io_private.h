@@ -174,6 +174,15 @@ svn_io__win_rename_open_file(apr_file_t *file,
 
 #endif /* WIN32 */
 
+
+/* Declared for the backport of r1942929 without exposing a public funciton */
+svn_error_t *
+svn_io__r1942929_remove_dir_contents(const char *path,
+                                     svn_boolean_t ignore_enoent,
+                                     svn_cancel_func_t cancel_func,
+                                     void *cancel_baton,
+                                     apr_pool_t *pool);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
