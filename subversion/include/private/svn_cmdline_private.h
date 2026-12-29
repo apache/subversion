@@ -311,7 +311,7 @@ svn_cmdline__init(apr_pool_t **global_pool, const char **utf8_argv_p[],
 
 /* Convert the command line arguments, such as those passed to main(),
    from the platform's encoding (which will be UTF-16-LE on Windows)
-   to the intenal UTF-8 representation. */
+   to the internal UTF-8 representation. */
 svn_error_t *
 svn_cmdline__get_utf8_argv(const char **utf8_argv_p[],
                            int argc,
