@@ -54,40 +54,40 @@ Other candidate changes:
      +1: ivan, kotkov
      +0: brane (review only, can't test)
 
-* r1936153, r1936159, r1936309, r1936313, r1936318
-  Remove automatic editing of STATUS from the script and cleanup code.
-  Justification:
-    Simplify backport.py scripts as suggested on dev@
-  Votes:
-    +1: dsahlberg
+ * r1936153, r1936159, r1936309, r1936313, r1936318
+   Remove automatic editing of STATUS from the script and cleanup code.
+   Justification:
+     Simplify backport.py scripts as suggested on dev@
+   Votes:
+     +1: dsahlberg
 
-* r1936936
-  Fix the check for libtool to actually prevent using libtool 1.
-  Justification:
-    Make sure we actually fail if libtool < 2
-  Votes:
-    +1: dsahlberg
+ * r1936936
+   Fix the check for libtool to actually prevent using libtool 1.
+   Justification:
+     Make sure we actually fail if libtool < 2
+   Votes:
+     +1: dsahlberg
 
-* r1937538
-   Fix a memory corruption in utf.c:convert_to_stringbuf().
-  Justification:
-    Don't crash...
-  Votes:
-    +1: rinrab
+ * r1937538
+    Fix a memory corruption in utf.c:convert_to_stringbuf().
+   Justification:
+     Don't crash...
+   Votes:
+     +1: rinrab
 
-* r1940683
-  Improve error handling when parsing repository dump files.
-  Justification:
-    Fail gracefully.
-  Votes:
-    +1: ivan
+ * r1940683
+   Improve error handling when parsing repository dump files.
+   Justification:
+     Fail gracefully.
+   Votes:
+     +1: ivan
 
-* r1938822
-  Fix a race condition in svnserve logging when running in threaded mode.
-  Justification:
-    Don't crash. User reported issue.
-  Votes:
-    +1: ivan
+ * r1938822
+   Fix a race condition in svnserve logging when running in threaded mode.
+   Justification:
+     Don't crash. User reported issue.
+   Votes:
+     +1: ivan
 
 Veto-blocked changes:
 =====================
