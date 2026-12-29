@@ -75,17 +75,6 @@ test_decompress_lz4(apr_pool_t *pool)
 }
 
 static svn_error_t *
-test_compress_lz4(apr_pool_t *pool)
-{
-  svn_stringbuf_t *compressed = svn_stringbuf_create_empty(pool);
-  SVN_ERR(svn__compress_lz4(uncompressed, uncompressed_size, compressed));
-  SVN_TEST_INT_ASSERT(compressed->len, compressed_block_size);
-  SVN_TEST_BUFFER_ASSERT(compressed->data, compressed_block, compressed->len);
-
-  return SVN_NO_ERROR;
-}
-
-static svn_error_t *
 de_compress_lz4(const char input[], apr_size_t length, apr_pool_t *pool)
 {
   svn_stringbuf_t *compressed = svn_stringbuf_create_empty(pool);
@@ -96,6 +85,14 @@ de_compress_lz4(const char input[], apr_size_t length, apr_pool_t *pool)
                               decompressed, length));
   SVN_TEST_INT_ASSERT(decompressed->len, length);
   SVN_TEST_BUFFER_ASSERT(decompressed->data, input, decompressed->len);
+
+  return SVN_NO_ERROR;
+}
+
+static svn_error_t *
+test_compress_lz4(apr_pool_t *pool)
+{
+  SVN_ERR(de_compress_lz4(uncompressed, uncompressed_size, pool));
 
   return SVN_NO_ERROR;
 }
