@@ -95,6 +95,26 @@ extern "C" {
     svn_error_clear(err__);                                               \
   } while (0)
 
+/** Handy macro for testing an expected svn_error_t return value.
+ * EXPECTED must be the name of a function or function-like macro
+ * that tests the error value.
+ * The error returned by EXPR will be cleared.
+ */
+#define SVN_TEST_ASSERT_COMPLEX_ERROR(expr, expected)                     \
+  do {                                                                    \
+    svn_error_t *err__ = (expr);                                          \
+    if (err__ == SVN_NO_ERROR || !(expected(err__->apr_err)))             \
+      return err__ ? svn_error_createf(SVN_ERR_TEST_FAILED, err__,        \
+                                       "Expected error %s but got %s",    \
+                                       #expected,                         \
+                                       svn_error_symbolic_name(           \
+                                         err__->apr_err))                 \
+                   : svn_error_createf(SVN_ERR_TEST_FAILED, err__,        \
+                                       "Expected error %s but got %s",    \
+                                       #expected, "SVN_NO_ERROR");        \
+    svn_error_clear(err__);                                               \
+  } while (0)
+
 /** Handy macro for testing that an svn_error_t is returned.
  * The result must be neither SVN_NO_ERROR nor SVN_ERR_ASSERTION_FAIL.
  * The error returned by EXPR will be cleared.

@@ -3030,9 +3030,17 @@ svn_io_remove_dir(const char *path, apr_pool_t *pool)
    directory.
 
    This is a function to perform the equivalent of 'rm -rf'. */
+
+#if !defined(WIN32) && !defined(__OS2__)
+/* On Unix, nothing can be removed from a non-writable directory. */
+#define RDC_MAKE_WRITABLE (0x1000)
+#else
+#define RDC_MAKE_WRITABLE (0x0000)
+#endif
+#define RDC_IGNORE_ENOENT (0x0001)
+
 static svn_error_t *
-remove_dir_contents(const char *path, unsigned depth,
-                    svn_boolean_t ignore_enoent,
+remove_dir_contents(const char *path, apr_uint32_t flags, apr_uint32_t depth,
                     svn_cancel_func_t cancel_func, void *cancel_baton,
                     apr_pool_t *pool)
 {
@@ -3053,8 +3061,9 @@ remove_dir_contents(const char *path, unsigned depth,
   if (err)
     {
       /* if the directory doesn't exist, our mission is accomplished */
-      if (ignore_enoent && (APR_STATUS_IS_ENOENT(err->apr_err)
-                            || SVN__APR_STATUS_IS_ENOTDIR(err->apr_err)))
+      if ((flags & RDC_IGNORE_ENOENT)
+          && (APR_STATUS_IS_ENOENT(err->apr_err)
+              || SVN__APR_STATUS_IS_ENOTDIR(err->apr_err)))
         {
           svn_error_clear(err);
           return SVN_NO_ERROR;
@@ -3062,10 +3071,11 @@ remove_dir_contents(const char *path, unsigned depth,
       return svn_error_trace(err);
     }
 
+#if RDC_MAKE_WRITABLE
   /* On Unix, nothing can be removed from a non-writable directory. */
-#if !defined(WIN32) && !defined(__OS2__)
-  SVN_ERR(io_set_dir_perms(path, TRUE, TRUE, FALSE, FALSE,
-                           ignore_enoent, pool));
+  if (flags & RDC_MAKE_WRITABLE)
+    SVN_ERR(io_set_dir_perms(path, TRUE, TRUE, FALSE, FALSE,
+                             !!(flags & RDC_IGNORE_ENOENT), pool));
 #endif
 
   for (hi = apr_hash_first(subpool, dirents); hi; hi = apr_hash_next(hi))
@@ -3078,7 +3088,7 @@ remove_dir_contents(const char *path, unsigned depth,
       if (dirent->kind == svn_node_dir)
         {
           /* Don't check for cancellation, the callee will immediately do so */
-          SVN_ERR(remove_dir_contents(fullpath, depth + 1, FALSE,
+          SVN_ERR(remove_dir_contents(fullpath, RDC_MAKE_WRITABLE, depth + 1,
                                       cancel_func, cancel_baton, subpool));
         }
       else
@@ -3110,7 +3120,8 @@ svn_io_remove_dir2(const char *path,
 {
   /* Trick remove_dir_contents() into deleting the top-level directory
      by setting the initial depth to 1 instead of 0. */
-  return svn_error_trace(remove_dir_contents(path, 1, ignore_enoent,
+  const apr_uint32_t flag = (ignore_enoent ? RDC_IGNORE_ENOENT : 0);
+  return svn_error_trace(remove_dir_contents(path, flag | RDC_MAKE_WRITABLE, 1,
                                              cancel_func, cancel_baton, pool));
 }
 
@@ -3121,7 +3132,8 @@ svn_io__r1942929_remove_dir_contents(const char *path,
                                      void *cancel_baton,
                                      apr_pool_t *pool)
 {
-  return svn_error_trace(remove_dir_contents(path, 0, ignore_enoent,
+  const apr_uint32_t flag = (ignore_enoent ? RDC_IGNORE_ENOENT : 0);
+  return svn_error_trace(remove_dir_contents(path, flag, 0,
                                              cancel_func, cancel_baton, pool));
 }
 
