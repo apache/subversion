@@ -213,33 +213,49 @@ create_comparison_candidates(struct test_file_definition_t **definitions,
 }
 
 /* Create an on-disk tree with optional read-only attributes on some
-   files and/or directories. */
+   files and/or directories. The tree structure is created below TESTNAME
+   and has more than one level.
+*/
 static svn_error_t *
 create_dir_tree(const char **dir_path,
                 const char *testname,
+                svn_boolean_t top_readonly,
                 svn_boolean_t dir_readonly,
                 svn_boolean_t file_readonly,
                 apr_pool_t *pool)
 {
   const char *test_dir_path;
+  const char *top_dir_path;
   const char *sub_dir_path;
   const char *file_path;
 
   SVN_ERR(svn_test_make_sandbox_dir(&test_dir_path, testname, pool));
 
-  sub_dir_path = svn_dirent_join(test_dir_path, "dir", pool);
+  /* Top-level directory. */
+  top_dir_path = svn_dirent_join(test_dir_path, "top", pool);
+  SVN_ERR(svn_io_dir_make(top_dir_path, APR_OS_DEFAULT, pool));
+
+  /* First level */
+  sub_dir_path = svn_dirent_join(top_dir_path, "dir", pool);
   SVN_ERR(svn_io_dir_make(sub_dir_path, APR_OS_DEFAULT, pool));
 
+  file_path = svn_dirent_join(top_dir_path, "file", pool);
+  SVN_ERR(svn_io_file_create_empty(file_path, pool));
+  if (file_readonly)
+    SVN_ERR(svn_io_set_file_read_only(file_path, FALSE, pool));
+
+  /* Second level */
   file_path = svn_dirent_join(sub_dir_path, "file", pool);
   SVN_ERR(svn_io_file_create_empty(file_path, pool));
-
   if (file_readonly)
     SVN_ERR(svn_io_set_file_read_only(file_path, FALSE, pool));
 
   if (dir_readonly)
     SVN_ERR(svn_io_set_file_read_only(sub_dir_path, FALSE, pool));
+  if (top_readonly)
+    SVN_ERR(svn_io_set_file_read_only(top_dir_path, FALSE, pool));
 
-  *dir_path = sub_dir_path;
+  *dir_path = top_dir_path;
   return SVN_NO_ERROR;
 }
 
@@ -1423,7 +1439,7 @@ test_rmtree_all_writable(apr_pool_t *pool)
   svn_node_kind_t kind;
 
   SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_all_writable",
-                          FALSE, FALSE, pool));
+                          FALSE, FALSE, FALSE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
   SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
   SVN_TEST_ASSERT(kind == svn_node_none);
@@ -1437,8 +1453,8 @@ test_rmtree_file_readonly(apr_pool_t *pool)
   const char *dir_path = NULL;
   svn_node_kind_t kind;
 
-  SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_file_readonly",
-                          FALSE, TRUE, pool));
+  SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_files_readonly",
+                          FALSE, FALSE, TRUE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
   SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
   SVN_TEST_ASSERT(kind == svn_node_none);
@@ -1452,8 +1468,8 @@ test_rmtree_dir_readonly(apr_pool_t *pool)
   const char *dir_path = NULL;
   svn_node_kind_t kind;
 
-  SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_dir_readonly",
-                          TRUE, FALSE, pool));
+  SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_dirs_readonly",
+                          TRUE, TRUE, FALSE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
   SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
   SVN_TEST_ASSERT(kind == svn_node_none);
@@ -1468,7 +1484,7 @@ test_rmtree_all_readonly(apr_pool_t *pool)
   svn_node_kind_t kind;
 
   SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_all_readonly",
-                          TRUE, TRUE, pool));
+                          TRUE, TRUE, TRUE, pool));
   SVN_ERR(svn_io_remove_dir2(dir_path, FALSE, NULL, NULL, pool));
   SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
   SVN_TEST_ASSERT(kind == svn_node_none);
@@ -1481,11 +1497,47 @@ test_remove_dir_contents(apr_pool_t *pool)
   const char *dir_path = NULL;
   svn_node_kind_t kind;
 
-  SVN_ERR(create_dir_tree(&dir_path, "test_rmtree_all_writable",
-                          FALSE, FALSE, pool));
+  SVN_ERR(create_dir_tree(&dir_path, "test_rmcontents_all_writable",
+                          FALSE, FALSE, FALSE, pool));
   SVN_ERR(svn_io_remove_dir_contents(dir_path, FALSE, NULL, NULL, pool));
   SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
   SVN_TEST_ASSERT(kind == svn_node_dir);
+  return SVN_NO_ERROR;
+}
+
+static svn_error_t *
+test_remove_dir_readonly_contents(apr_pool_t *pool)
+{
+  const char *dir_path = NULL;
+  svn_node_kind_t kind;
+
+  SVN_ERR(create_dir_tree(&dir_path, "test_rmcontents_tree_readonly",
+                          FALSE, TRUE, TRUE, pool));
+  SVN_ERR(svn_io_remove_dir_contents(dir_path, FALSE, NULL, NULL, pool));
+  SVN_ERR(svn_io_check_path(dir_path, &kind, pool));
+  SVN_TEST_ASSERT(kind == svn_node_dir);
+  return SVN_NO_ERROR;
+}
+
+/* The implementation of svn_io_remove_dir_contents() can't be tested
+   on Windows etc. with our current test infrastructure. */
+#if !defined(WIN32) && !defined(__OS2__)
+#define SKIP_REMOVE_READONLY_DIR_CONTENTS_TEST 0
+#else
+#define SKIP_REMOVE_READONLY_DIR_CONTENTS_TEST 1
+#endif
+
+static svn_error_t *
+test_remove_readonly_dir_contents(apr_pool_t *pool)
+{
+  const char *dir_path = NULL;
+  svn_error_t *err;
+
+  SVN_ERR(create_dir_tree(&dir_path, "test_rmcontents_top_readonly",
+                          TRUE, FALSE, FALSE, pool));
+
+  err = svn_io_remove_dir_contents(dir_path, FALSE, NULL, NULL, pool);
+  SVN_TEST_ASSERT_COMPLEX_ERROR(err, APR_STATUS_IS_EACCES);
   return SVN_NO_ERROR;
 }
 
@@ -1539,13 +1591,18 @@ static struct svn_test_descriptor_t test_funcs[] =
     SVN_TEST_PASS2(test_rmtree_all_writable,
                    "test svn_io_remove_dir2() with writable tree"),
     SVN_TEST_PASS2(test_rmtree_file_readonly,
-                   "test svn_io_remove_dir2() with read-only file"),
+                   "test svn_io_remove_dir2() with read-only files"),
     SVN_TEST_PASS2(test_rmtree_dir_readonly,
-                   "test svn_io_remove_dir2() with read-only directory"),
+                   "test svn_io_remove_dir2() with read-only dirs"),
     SVN_TEST_PASS2(test_rmtree_all_readonly,
                    "test svn_io_remove_dir2() with read-only tree"),
     SVN_TEST_PASS2(test_remove_dir_contents,
                    "test svn_io_remove_dir_contents()"),
+    SVN_TEST_PASS2(test_remove_dir_readonly_contents,
+                   "test remove dir contents with read-only subtree"),
+    SVN_TEST_SKIP2(test_remove_readonly_dir_contents,
+                   SKIP_REMOVE_READONLY_DIR_CONTENTS_TEST,
+                   "test remove dir contents with read-only top dir"),
     SVN_TEST_NULL
   };
 
