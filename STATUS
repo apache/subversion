@@ -26,28 +26,6 @@ Candidate changes:
      +1: brane
      -0: ivan (not sure if we should backport, as it's not a regression)
 
- * r1933386, r1933394, r1933404
-   Correctness fixes in svn_subr__win32_xlate_to_stringbuf().
-   Justification:
-     Fix potential integer overflow.
-   Votes:
-     +1: ivan, kotkov
-     +0: brane (review only, can't test)
-
- * r1934437, r1934438, r1934443, r1934444
-   Make `svn --version -v` report actual character encoding used on Windows.
-   Justification:
-     Makes the reported information correct with respect to the actually used
-     character encoding on Windows (as per win32_xlate).
-   Notes:
-     - Character encoding information was added to `svn --version -v` in
-       1.15.x.
-     - This changes behavior when "Beta: Use Unicode UTF-8 for worldwide
-       support" option is used on Windows.
-   Votes:
-     +1: ivan, kotkov
-     +0: brane (review only, can't test)
-
  * r1936936
    Fix the check for libtool to actually prevent using libtool 1.
    Justification:
@@ -91,3 +69,23 @@ Veto-blocked changes:
 
 Approved changes:
 =================
+
+ * r1933386, r1933394, r1933404
+   Correctness fixes in svn_subr__win32_xlate_to_stringbuf().
+   Justification:
+     Fix potential integer overflow.
+   Votes:
+     +1: ivan, kotkov, brane
+
+ * r1934437, r1934438, r1934443, r1934444
+   Make `svn --version -v` report actual character encoding used on Windows.
+   Justification:
+     Makes the reported information correct with respect to the actually used
+     character encoding on Windows (as per win32_xlate).
+   Notes:
+     - Character encoding information was added to `svn --version -v` in
+       1.15.x.
+     - This changes behavior when "Beta: Use Unicode UTF-8 for worldwide
+       support" option is used on Windows.
+   Votes:
+     +1: ivan, kotkov, brane
