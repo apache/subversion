@@ -29,7 +29,7 @@ Candidate changes:
    Justification:
      At user request (via SharpSvn)
    Votes:
-     +1: rhuijben
+     +1: rhuijben, brane
 
  * r1926541, r1926564, r1926565
    Use the SecItem* API for macOS Keychain support.
@@ -49,13 +49,6 @@ Candidate changes:
      now use adler32_z() when available, which may be slightly more efficient.
    Votes:
      +1: brane
-
- * r1934466
-   Fix detection for zlib version in vcxproj build on Windows.
-   Justification:
-     Fix vcxproj build with zlib 1.3.2+ on Windows.
-   Votes:
-     +1: jun66j5, ivan
 
  * r1934787, r1934811
    Fix potential use of uninitialized memory in the conflict resolver.
@@ -99,3 +92,11 @@ Veto-blocked changes:
 
 Approved changes:
 =================
+
+ * r1934466
+   Fix detection for zlib version in vcxproj build on Windows.
+   Justification:
+     Fix vcxproj build with zlib 1.3.2+ on Windows.
+   Votes:
+     +1: jun66j5, ivan
+     +1: brane (even though this does not support zlib 1.4)
