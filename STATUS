@@ -48,13 +48,6 @@ Candidate changes:
      +1: ivan, kotkov
      +0: brane (review only, can't test)
 
- * r1936153, r1936159, r1936309, r1936313, r1936318
-   Remove automatic editing of STATUS from the script and cleanup code.
-   Justification:
-     Simplify backport.py scripts as suggested on dev@
-   Votes:
-     +1: dsahlberg
-
  * r1936936
    Fix the check for libtool to actually prevent using libtool 1.
    Justification:
@@ -94,6 +87,14 @@ Candidate changes:
 
 Veto-blocked changes:
 =====================
+
+ * r1936153, r1936159, r1936309, r1936313, r1936318
+   Remove automatic editing of STATUS from the script and cleanup code.
+   Justification:
+     Simplify backport.py scripts as suggested on dev@
+   Votes:
+     +1: dsahlberg
+     -1: brane (we should always use the backport scripts from trunk)
 
 Approved changes:
 =================
