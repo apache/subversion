@@ -39,21 +39,21 @@ Candidate changes:
    Justification:
      Don't crash...
    Votes:
-     +1: rinrab
+     +1: rinrab, brane
 
  * r1940683
    Improve error handling when parsing repository dump files.
    Justification:
      Fail gracefully.
    Votes:
-     +1: ivan
+     +1: ivan, brane
 
  * r1938822
    Fix a race condition in svnserve logging when running in threaded mode.
    Justification:
      Don't crash. User reported issue.
    Votes:
-     +1: ivan
+     +1: ivan, brane
 
  * r1942929, r1942967
    Fix poor performance of 'svn cleanup' on Windows with ReFS.
