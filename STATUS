@@ -15,7 +15,7 @@ Status of 1.15.1:
 Candidate changes:
 ==================
 
- * r1931334, r1931337, r1931359, r1931369, r1931373
+ * r1931334, r1931337, r1931359, r1931369, r1931373, r1941815
    Remove a potentially data-truncating typecast in our adler32 implementation.
    Justification:
      Do not silently compute the wrong checksum.
@@ -25,6 +25,7 @@ Candidate changes:
    Votes:
      +1: brane
      -0: ivan (not sure if we should backport, as it's not a regression)
+      [an unchecked truncating typecast is a bug and should be fixed. --brane]
 
  * r1936936, r1942977
    Fix the check for libtool to actually prevent using libtool 1.
