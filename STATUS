@@ -26,12 +26,13 @@ Candidate changes:
      +1: brane
      -0: ivan (not sure if we should backport, as it's not a regression)
 
- * r1936936
+ * r1936936, r1942977
    Fix the check for libtool to actually prevent using libtool 1.
    Justification:
      Make sure we actually fail if libtool < 2
    Votes:
-     +1: dsahlberg
+     +1: brane
+     +1: dsahlberg (without r1942977)
 
  * r1937538
     Fix a memory corruption in utf.c:convert_to_stringbuf().
