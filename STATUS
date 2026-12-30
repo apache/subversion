@@ -71,14 +71,14 @@ Candidate changes:
    Votes:
      +1: brane, ivan
 
- * r1934788
-   Fix sprintf() deprecation warning on macOS newer versions of Xcode.
+ * r1934788, r1934920, r1935781
+   Use snprintf() instead of sprintf() when available.
    Justification:
-     Warnings, especially false positives, are distracting.
+     Safer and avoids deprecation warnings on macOS.
+   Branch:
+     1.14.x-r1934788
    Votes:
      +1: brane
-     -1: dsahlberg (Reasons and permission to remove, see
-         https://lists.apache.org/thread.html/166wkp1fzofntgqkgksr1dmsh2jrrxo1)
 
  * r1935107
    Fix a bug in JavaHL where native code could modify a final attribute.
