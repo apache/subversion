@@ -80,8 +80,7 @@ echo "buildcheck: autoheader version $ah_version (ok)"
 #
 LIBTOOL_WANTED_MAJOR=2
 LIBTOOL_WANTED_MINOR=0
-LIBTOOL_WANTED_PATCH=0
-LIBTOOL_WANTED_VERSION=2.0
+LIBTOOL_WANTED_VERSION="$LIBTOOL_WANTED_MAJOR.$LIBTOOL_WANTED_MINOR"
 
 # Much like APR except we do not prefer libtool 1 over libtool 2.
 libtoolize=${LIBTOOLIZE:-`./build/PrintPath glibtoolize libtoolize glibtoolize1 libtoolize15 libtoolize14`}
@@ -97,7 +96,9 @@ if test -z "$lt_pversion"; then
 fi
 lt_version=`echo $lt_pversion|sed -e 's/\([a-z]*\)$/.\1/'`
 IFS=.; set $lt_version; IFS=' '
-if test "$1" = "$LIBTOOL_WANTED_MAJOR" -a "$2" = "$LIBTOOL_WANTED_MINOR" -a "$3" -lt "$LIBTOOL_WANTED_PATCH" || test "$1" = "$LIBTOOL_WANTED_MAJOR" -a "$2" -lt "$LIBTOOL_WANTED_MINOR" || test "$1" -lt "$LIBTOOL_WANTED_MAJOR"; then
+
+if test "$1" = "$LIBTOOL_WANTED_MAJOR" -a "$2" -lt "$LIBTOOL_WANTED_MINOR" \
+    || test "$1" -lt "$LIBTOOL_WANTED_MAJOR"; then
   echo "buildcheck: libtool version $lt_pversion found."
   echo "            You need libtool version $LIBTOOL_WANTED_VERSION or newer installed"
   exit 1
